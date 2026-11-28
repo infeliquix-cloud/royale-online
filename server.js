@@ -52,7 +52,7 @@ const pub = id => {
 const me = id => {
   const u = U(id);
   if (!u) return { t: 'me', id };
-  return { t: 'me', id, name: u.name, st: u.st, hist: (u.hist || []).slice(-10), fr: (u.fr || []).map(pub), rin: (u.rin || []).map(pub), rout: (u.rout || []).map(pub), bl: u.bl || [], priv: u.priv || {}, diamonds: u.diamonds || 0, inv: u.inv || [], unlocked: u.unlocked || [], badge: !!u.badge, admin: !!u.admin, sessions: (u.sessions || []).map(s => ({ token: s.token, at: s.at, exp: s.exp })) };
+  return { t: 'me', id, name: u.name, st: u.st, hist: (u.hist || []).slice(-10), fr: (u.fr || []).map(pub), rin: (u.rin || []).map(pub), rout: (u.rout || []).map(pub), bl: u.bl || [], priv: u.priv || {}, diamonds: u.diamonds || 0, inv: u.inv || [], unlocked: u.unlocked || [], badge: !!u.badge, admin: !!u.admin, pzz: !!u.pzz, sessions: (u.sessions || []).map(s => ({ token: s.token, at: s.at, exp: s.exp })) };
 };
 const refresh = id => to(id, me(id));
 const refF = id => { refresh(id); const u = U(id); if (u) (u.fr || []).forEach(f => on[f] && refresh(f)); };
@@ -86,8 +86,26 @@ function leaveRoom(id) { const r = rooms[rmOf[id]]; if (!r) return; if (r.st == 
 
 function roomCode(){let c='';const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';for(let i=0;i<5;i++)c+=A[Math.floor(Math.random()*A.length)];return c}
 function lobbyPub(L){return{code:L.code,name:L.name,n:L.m.length,max:L.max,pub:!!L.pub,st:L.st,lead:L.lead,hasPass:!!L.pass}}
-function lobbyState(L){return{t:'lobby_state',code:L.code,name:L.name,max:L.max,pub:!!L.pub,st:L.st,lead:L.lead,hasPass:!!L.pass,m:L.m.map(id=>{const u=U(id);return{id,name:u?u.name:'?',lead:id===L.lead,badge:u&&!!u.badge}})}}
-function broadcastLobby(L){L.m.forEach(id=>to(id,lobbyState(L)))}
+function lobbyState(L, forId){
+  return {
+    t: 'lobby_state',
+    code: L.code,
+    name: L.name,
+    max: L.max,
+    pub: !!L.pub,
+    st: L.st,
+    lead: L.lead,
+    isLead: forId ? String(forId) === String(L.lead) : false,
+    hasPass: !!L.pass,
+    m: L.m.map(id => {
+      const u = U(id);
+      return { id, name: u ? u.name : '?', lead: id === L.lead, badge: u && !!u.badge };
+    })
+  };
+}
+function broadcastLobby(L) {
+  L.m.forEach(id => to(id, lobbyState(L, id)));
+}
 
 const H = {
   async auth(ws, m) {
@@ -107,7 +125,7 @@ const H = {
     if (uu.name === 'Sparky◇dono') { uu.admin = true; uu.badge = true; await DB.saveUser(uu); }
     if (on[id] && on[id] != ws) { const o = on[id]; o.id = null; ws.look = o.look; try { o.close(); } catch (_) {} }
     ws.id = id; on[id] = ws;
-    send(ws, { t: 'authok', token: m.token, id, region: REGION, admin: !!uu.admin }); send(ws, { t: 'pzz_state', on: !!global.__pzz });
+    send(ws, { t: 'authok', token: m.token, id, region: REGION, admin: !!uu.admin }); send(ws, { t: 'pzz_state', on: !!uu.pzz });
     refF(id); resume(id);
   },
   look(ws, m) { if (m.look && typeof m.look == 'object') ws.look = { skin: String(m.look.skin), hair: String(m.look.hair), hat: String(m.look.hat || ''), face: (m.look.face || []).slice(0, 4).map(String), back: String(m.look.back) }; },
@@ -222,47 +240,80 @@ const H = {
   shop_list(ws, m) { send(ws, { t: 'shop', items: [{id:'skin_gold',name:'Skin Dourada',desc:'Visual dourado brilhante',price:5000,type:'skin'},{id:'skin_shadow',name:'Skin Sombra',desc:'Visual escuro furtivo',price:4500,type:'skin'},{id:'skin_neon',name:'Skin Neon',desc:'Cores neon vibrantes',price:4800,type:'skin'},{id:'skin_camo',name:'Skin Camuflada',desc:'Padrão militar',price:3500,type:'skin'},{id:'hair_spiky',name:'Cabelo Espetado',desc:'Estilo rebelde',price:2000,type:'hair'},{id:'hair_long',name:'Cabelo Longo',desc:'Visual longo',price:1800,type:'hair'},{id:'hair_buzz',name:'Cabelo Raspado',desc:'Corte militar',price:1200,type:'hair'},{id:'hat_crown',name:'Coroa Real',desc:'Coroa dourada',price:8000,type:'hat'},{id:'hat_cap',name:'Boné Street',desc:'Boné casual',price:1500,type:'hat'},{id:'hat_helm',name:'Capacete Tático',desc:'Proteção visual',price:4000,type:'hat'},{id:'beard_short',name:'Barbinha Curta',desc:'Barba estilizada',price:3000,type:'face'},{id:'beard_full',name:'Barba Cheia',desc:'Barba completa',price:3200,type:'face'},{id:'face_scar',name:'Cicatriz',desc:'Marca de batalha',price:2500,type:'face'},{id:'back_cape',name:'Capa Real',desc:'Capa fluida',price:6000,type:'back'},{id:'back_pack',name:'Mochila Tática',desc:'Mochila de combate',price:2800,type:'back'},{id:'back_wings',name:'Asas Neon',desc:'Asas luminosas',price:9000,type:'back'},{id:'ice_wall',name:'Pacote Gelo x5',desc:'Recarga extra de gelo',price:1500,type:'item'},{id:'emote_win',name:'Emote Vitória',desc:'Animação de vitória',price:2200,type:'emote'},{id:'emote_wave',name:'Emote Aceno',desc:'Aceno amigável',price:1000,type:'emote'},{id:'trail_fire',name:'Rastro de Fogo',desc:'Efeito ao correr',price:5500,type:'trail'}] }); },
   async buy(ws, m) { const res = await DB.buyItem(ws.id, String(m.id || '')); if (!res.ok) return send(ws, { t: 'err', e: res.e }); send(ws, { t: 'buy_ok', id: res.id, diamonds: res.diamonds, unlocked: res.unlocked }); refresh(ws.id); },
   async adm_grant(ws, m) {
-    const u = U(ws.id);
+    const u = await DB.getUser(ws.id);
     if (!u || !u.admin) return send(ws, { t: 'err', e: 'Acesso negado' });
-    const target = await DB.getUser(m.id);
+    let target = null;
+    if (m.id) target = await DB.getUser(String(m.id));
+    if (!target && m.nick) {
+      const nick = String(m.nick).trim().toLowerCase();
+      let all = Object.values(DB.mem.u || {});
+      try {
+        const listed = await DB.listUsers(200);
+        const map = {};
+        all.forEach(x => { map[x.id] = x; });
+        (listed || []).forEach(x => {
+          if (x && x.id) { map[x.id] = DB.ensureFields(x); DB.mem.u[x.id] = map[x.id]; }
+        });
+        all = Object.values(map);
+      } catch (e) {}
+      target = all.find(x => (x.name || '').toLowerCase() === nick) || null;
+    }
     if (!target) return send(ws, { t: 'err', e: 'Jogador não encontrado' });
-    const amt = +m.diamonds || 0;
+    const amt = Math.floor(+m.diamonds || 0);
     if (amt) {
       target.diamonds = (target.diamonds || 0) + amt;
-      await DB.addReport({ by: ws.id, id: m.id, why: 'ADM grant diamonds ' + amt, at: Date.now() });
-      to(m.id, { t: 'adm_notify', txt: 'Você recebeu ' + amt + ' diamantes!' });
+      await DB.addReport({ by: ws.id, id: target.id, why: 'ADM grant diamonds ' + amt, at: Date.now() });
+      to(target.id, { t: 'adm_notify', txt: 'Você recebeu ' + amt + ' diamantes!' });
     }
-    if (m.item === 'badge_verify') {
+    if (m.item === 'badge_verify' || m.badge === true) {
       target.badge = true;
-      await DB.addReport({ by: ws.id, id: m.id, why: 'ADM grant verified', at: Date.now() });
-      to(m.id, { t: 'adm_notify', txt: 'Você recebeu o selo de verificado!' });
+      await DB.addReport({ by: ws.id, id: target.id, why: 'ADM grant verified', at: Date.now() });
+      to(target.id, { t: 'adm_notify', txt: 'Você recebeu o selo de verificado!' });
     } else if (m.item) {
       target.unlocked = target.unlocked || [];
       if (!target.unlocked.includes(m.item)) target.unlocked.push(m.item);
       target.inv = target.inv || [];
       if (!target.inv.includes(m.item)) target.inv.push(m.item);
-      await DB.addReport({ by: ws.id, id: m.id, why: 'ADM grant item ' + m.item, at: Date.now() });
-      to(m.id, { t: 'adm_notify', txt: 'Você recebeu: ' + m.item });
+      await DB.addReport({ by: ws.id, id: target.id, why: 'ADM grant item ' + m.item, at: Date.now() });
+      to(target.id, { t: 'adm_notify', txt: 'Você recebeu: ' + m.item });
     }
     if (m.unlockAll) {
-      const all = ['skin_gold','skin_shadow','skin_neon','skin_camo','hair_spiky','hair_long','hair_buzz','hat_crown','hat_cap','hat_helm','beard_short','beard_full','face_scar','back_cape','back_pack','back_wings','ice_wall','emote_win','emote_wave','trail_fire'];
-      target.unlocked = Array.from(new Set([...(target.unlocked || []), ...all]));
-      await DB.addReport({ by: ws.id, id: m.id, why: 'ADM unlockAll', at: Date.now() });
-      to(m.id, { t: 'adm_notify', txt: 'ADM desbloqueou todos os itens para você!' });
+      const allItems = ['skin_gold','skin_shadow','skin_neon','skin_camo','hair_spiky','hair_long','hair_buzz','hat_crown','hat_cap','hat_helm','beard_short','beard_full','face_scar','back_cape','back_pack','back_wings','ice_wall','emote_win','emote_wave','trail_fire'];
+      target.unlocked = Array.from(new Set([...(target.unlocked || []), ...allItems]));
+      await DB.addReport({ by: ws.id, id: target.id, why: 'ADM unlockAll', at: Date.now() });
+      to(target.id, { t: 'adm_notify', txt: 'ADM desbloqueou todos os itens para você!' });
     }
     await DB.saveUser(target);
-    if (on[m.id]) refresh(m.id);
-    send(ws, { t: 'adm_ok', msg: 'Ação aplicada' });
+    DB.mem.u[target.id] = target;
+    if (on[target.id]) refresh(target.id);
+    send(ws, { t: 'adm_ok', msg: 'OK: ' + target.name + (amt ? (' +' + amt + ' diamantes') : '') + (m.item === 'badge_verify' || m.badge ? ' (verificado)' : ''), target: { id: target.id, name: target.name, diamonds: target.diamonds, badge: !!target.badge } });
     refresh(ws.id);
   },
   async adm_list(ws, m) { const u = U(ws.id); if (!u || !u.admin) return send(ws, { t: 'err', e: 'Acesso negado' }); const list = await DB.listUsers(80); send(ws, { t: 'adm_list', players: list.map(x => ({ id: x.id, name: x.name, diamonds: x.diamonds || 0, badge: !!x.badge, admin: !!x.admin, online: !!on[x.id] })) }); },
   async adm_logs(ws, m) { const u = U(ws.id); if (!u || !u.admin) return send(ws, { t: 'err', e: 'Acesso negado' }); send(ws, { t: 'adm_logs', logs: await DB.getReports(40) }); },
   adm_pzz(ws, m) {
-    const u = U(ws.id);
-    if (!u || !u.admin) return send(ws, { t: 'err', e: 'Acesso negado' });
-    global.__pzz = !!m.on;
-    Object.keys(on).forEach(id => to(id, { t: 'pzz_state', on: global.__pzz }));
-    send(ws, { t: 'adm_ok', msg: global.__pzz ? 'PZZ ativado' : 'PZZ desativado' });
+    const admin = U(ws.id);
+    if (!admin || !admin.admin) return send(ws, { t: 'err', e: 'Acesso negado' });
+    (async () => {
+      let target = admin;
+      if (m.id) target = await DB.getUser(String(m.id));
+      else if (m.nick) {
+        const nick = String(m.nick).trim().toLowerCase();
+        let all = Object.values(DB.mem.u || {});
+        try {
+          const listed = await DB.listUsers(200);
+          (listed || []).forEach(x => { if (x && x.id) { DB.mem.u[x.id] = DB.ensureFields(x); } });
+          all = Object.values(DB.mem.u);
+        } catch (e) {}
+        target = all.find(x => (x.name || '').toLowerCase() === nick) || null;
+      }
+      if (!target) return send(ws, { t: 'err', e: 'Conta não encontrada' });
+      target.pzz = !!m.on;
+      await DB.saveUser(target);
+      DB.mem.u[target.id] = target;
+      to(target.id, { t: 'pzz_state', on: !!target.pzz });
+      send(ws, { t: 'adm_ok', msg: 'PZZ ' + (target.pzz ? 'ATIVADO' : 'DESATIVADO') + ' · ' + target.name });
+    })();
   },
   use_item(ws, m) {
     const r = rooms[rmOf[ws.id]], p = r && r.pl[ws.id];
@@ -297,7 +348,7 @@ const H = {
     const max = Math.min(MAXP, Math.max(2, +m.max || 10));
     let code; do { code = roomCode(); } while (lobbies[code]);
     const L = lobbies[code] = { code, name, pass, pub, max, lead: ws.id, m: [ws.id], st: 'wait' };
-    send(ws, lobbyState(L));
+    send(ws, lobbyState(L, ws.id));
   },
   room_join(ws, m) {
     if (rmOf[ws.id] || Object.values(lobbies).some(L => L.m.includes(ws.id))) return send(ws, { t: 'err', e: 'Já está em uma sala' });

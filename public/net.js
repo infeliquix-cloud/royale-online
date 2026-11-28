@@ -30,7 +30,7 @@ alive=E.length;ZC={x:m.z[0],z:m.z[1]};zr=300;zt=0;mt=0;sc.background.set(0x8ecdf
 const H={
 authok(m){tok=m.token;localStorage.setItem('tok',tok);lg.style.display='none';cnx='conectado';window.__admin=!!m.admin;if(!ME)ME={};ME.id=m.id;ME.admin=!!m.admin;tx({t:'look',look:SV.look});top()},
 err(m){toast('⚠️ '+esc(m.e));if(!ME){tok=null;localStorage.removeItem('tok');lgShow();const e=Q('#le');if(e)e.textContent=m.e}},
-me(m){ME=m;side();top();if(fm.style.display=='flex')rd()},
+me(m){ME=m;window.__admin=!!m.admin;window.__pzzEnabled=!!m.pzz;side();top();if(fm.style.display=='flex')rd();var bn=document.getElementById('meBadge');if(!bn){bn=document.createElement('div');bn.id='meBadge';bn.style.cssText='position:fixed;top:8px;left:54px;z-index:30;font:700 13px system-ui;color:#fff;text-shadow:0 0 4px #000';document.body.appendChild(bn);}bn.innerHTML=(ME.name||'')+(ME.badge?' <span style="color:#f97316">✔</span>':'')+' · '+(ME.diamonds||0)+'💎';},
 found(m){res=m.r;rd()},prof(m){pfd=Object.assign(pfd||{},m.u,{s:m.u});rd()},
 note(m){if(m.k=='req')toast(`👥 <b>${esc(m.from.name)}</b> quer ser seu amigo <button class="ib2 g" onclick="tx({t:'fr_acc',id:'${m.from.id}'});this.closest('.tt').remove()">Aceitar</button><button class="ib2 r" onclick="tx({t:'fr_dec',id:'${m.from.id}'});this.closest('.tt').remove()">Recusar</button>`,12000);else toast(esc(m.txt))},
 inv(m){toast(`📨 <b>${esc(m.from.name)}</b> convidou você para a equipe <button class="ib2 g" onclick="tx({t:'inv_acc',party:'${m.party}'});this.closest('.tt').remove()">Aceitar</button><button class="ib2 r" onclick="this.closest('.tt').remove()">Recusar</button>`,15000)},
@@ -47,7 +47,7 @@ walls(m){if(window.ROYALE_FX)ROYALE_FX.syncWalls(m.list||[])},
 redeem_ok(m){toast('✅ '+esc(m.msg||'Código resgatado!'));if(ME){ME.diamonds=m.diamonds;ME.unlocked=m.unlocked;ME.badge=m.badge}rd();side()},
 buy_ok(m){toast('✅ Item comprado!');if(ME){ME.diamonds=m.diamonds;ME.unlocked=m.unlocked;if(window.__shop)window.__shop._drawn=0}rd();const d=document.getElementById('shopDiam');if(d)d.textContent=(ME.diamonds||0)+' 💎';},
 shop(m){window.__shop=m.items;rd()},
-adm_ok(m){toast('✅ '+esc(m.msg||'OK'))},
+adm_ok(m){toast('✅ '+esc(m.msg||'OK'));if(m.target&&ME&&m.target.id===ME.id){ME.diamonds=m.target.diamonds;ME.badge=m.target.badge;side();top();}if(NET._openAdm){/* stay open */}},
 adm_list(m){window.__admPlayers=m.players;rd()},
 adm_logs(m){window.__admLogs=m.logs;rd()},
 
@@ -235,25 +235,41 @@ setInterval(()=>{
       return;
     }
     showOverlay(sal);
+    window.__lobby = m;
     var members = (m.m || []).map(function (p) {
       return '<div class="rw">' + esc(p.name) +
         (p.badge ? ' <span style="color:#f97316">✔</span>' : '') +
-        (p.lead ? ' (líder)' : '') + '</div>';
+        (p.lead ? ' 👑 líder' : '') + '</div>';
     }).join('');
-    var isLead = !!(window.ME && ME.id && String(m.lead) === String(ME.id));
-    if (!isLead && window.ME && m.m) { isLead = m.m.some(function(p){ return p.lead && String(p.id)===String(ME.id); }); }
-    szBody(
-      '<b>' + esc(m.name) + '</b><br><small>Código: <b>' + esc(m.code) + '</b></small>' +
-      '<div style="margin:10px 0">' + (members || '...') + '</div>' +
-      (isLead
-        ? '<button type="button" class="ib2 g" id="szStart" style="width:100%">INICIAR PARTIDA</button>'
-        : '<small>Aguardando o líder iniciar...</small>') +
-      '<button type="button" class="ib2 r" id="szLeave" style="width:100%;margin-top:6px">Sair da sala</button>'
-    );
+    var isLead = m.isLead === true || !!(window.ME && ME.id && String(m.lead) === String(ME.id));
+    if (!isLead && m.m && window.ME) {
+      isLead = m.m.some(function (p) { return p.lead && String(p.id) === String(ME.id); });
+    }
+    var html = '<b>' + esc(m.name) + '</b><br><small>Código: <b style="color:#ffd700">' + esc(m.code) + '</b></small>';
+    html += '<div style="margin:10px 0">' + (members || '...') + '</div>';
+    if (isLead) {
+      html += '<button type="button" class="ib2 g" id="szStart" style="width:100%;padding:18px;font-size:17px;margin:8px 0">▶ INICIAR PARTIDA</button>';
+    } else {
+      html += '<div style="padding:12px;background:#1b2740;border-radius:10px;margin:8px 0;text-align:center">Aguardando o líder iniciar...</div>';
+    }
+    html += '<button type="button" class="ib2" id="szArms" style="width:100%;margin:6px 0;background:#92400e">🔫 ESCOLHER 2 ARMAS</button>';
+    html += '<button type="button" class="ib2 r" id="szLeave" style="width:100%;margin-top:6px">Sair da sala</button>';
+    szBody(html);
     var st = el('szStart');
-    if (st) st.onclick = function () { if (NET.roomStart) NET.roomStart(); };
+    if (st) {
+      st.onclick = function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (NET.roomStart) NET.roomStart();
+        else tx({ t: 'room_start' });
+      };
+    }
     var lv = el('szLeave');
-    if (lv) lv.onclick = function () { if (NET.roomLeave) NET.roomLeave(); hideOverlay(sal); };
+    if (lv) lv.onclick = function () {
+      if (NET.roomLeave) NET.roomLeave();
+      else tx({ t: 'room_leave' });
+      hideOverlay(sal);
+    };
   };
 
   // ----- Gelo button (repositioned, left side above jump area) -----
@@ -313,57 +329,39 @@ setInterval(()=>{
   document.body.appendChild(adm);
 
   function resolveNick(nick, cb) {
-    // use find then grant by id
     if (!nick) return toast('Informe o nick');
-    var handler = function (m) {
-      if (m.t !== 'found') return;
-      window.removeEventListener('message', handler);
-      var list = m.r || [];
-      var hit = list.find(function (p) { return p.name && p.name.toLowerCase() === nick.toLowerCase(); }) || list[0];
-      if (!hit) return toast('Jogador não encontrado');
-      cb(hit.id, hit.name);
-    };
-    // Hook into H.found temporarily
-    var prev = H.found;
-    H.found = function (m) {
-      if (prev) prev(m);
-      var list = m.r || [];
-      var hit = list.find(function (p) { return p.name && p.name.toLowerCase() === nick.toLowerCase(); }) || list[0];
-      H.found = prev;
-      if (!hit) return toast('Jogador não encontrado: ' + nick);
-      cb(hit.id, hit.name);
-    };
-    tx({ t: 'find', q: nick });
+    // Prefer server-side nick resolution via adm_grant
+    cb(null, nick);
   }
 
   el('admSendD').onclick = function () {
     var nick = (el('admNickD').value || '').trim();
     var qty = +el('admQtyD').value || 0;
+    if (!nick) return toast('Informe o nick');
     if (!qty) return toast('Quantidade inválida');
-    resolveNick(nick, function (id, name) {
-      tx({ t: 'adm_grant', id: id, diamonds: qty });
-      toast('Diamantes enviados para ' + name);
-    });
+    tx({ t: 'adm_grant', nick: nick, diamonds: qty });
+    toast('Enviando ' + qty + ' diamantes para ' + nick + '...');
   };
   el('admSendV').onclick = function () {
     var nick = (el('admNickV').value || '').trim();
-    resolveNick(nick, function (id, name) {
-      tx({ t: 'adm_grant', id: id, item: 'badge_verify' });
-      toast('Verificado concedido a ' + name);
-    });
+    if (!nick) return toast('Informe o nick');
+    tx({ t: 'adm_grant', nick: nick, item: 'badge_verify', badge: true });
+    toast('Concedendo verificado a ' + nick + '...');
   };
   el('admSendU').onclick = function () {
     var nick = (el('admNickU').value || '').trim();
+    if (!nick) return toast('Informe o nick');
     if (!confirm('Desbloquear tudo para ' + nick + '?')) return;
-    resolveNick(nick, function (id, name) {
-      tx({ t: 'adm_grant', id: id, unlockAll: true });
-      toast('Tudo desbloqueado para ' + name);
-    });
+    tx({ t: 'adm_grant', nick: nick, unlockAll: true });
+    toast('Desbloqueando para ' + nick + '...');
   };
   el('admPzzBtn').onclick = function () {
     var on = !!(el('admPzz') && el('admPzz').checked);
-    tx({ t: 'adm_pzz', on: on });
-    toast(on ? 'PZZ ativado no servidor' : 'PZZ desativado');
+    var nick = (el('admNickPzz') && el('admNickPzz').value || '').trim();
+    var payload = { t: 'adm_pzz', on: on };
+    if (nick) payload.nick = nick;
+    tx(payload);
+    toast(on ? 'Ativando PZZ...' : 'Desativando PZZ...');
   };
   el('admListBtn').onclick = function () { tx({ t: 'adm_list' }); };
   el('admClose').onclick = function () { hideOverlay(adm); if (typeof tab !== 'undefined') tab = 'menu'; };
@@ -392,7 +390,13 @@ setInterval(()=>{
   H.pzz_state = function (m) {
     window.__pzzEnabled = !!m.on;
     var b = el('lzzPzzBtn');
-    if (b) b.style.display = window.__pzzEnabled ? 'block' : 'none';
+    if (b) {
+      b.style.display = 'block';
+      b.textContent = window.__pzzEnabled ? 'PZZ · ATIVADO' : 'PZZ · DESATIVADO';
+      b.style.opacity = window.__pzzEnabled ? '1' : '0.5';
+    }
+    var st = el('lzzPzzState');
+    if (st) st.textContent = window.__pzzEnabled ? 'ATIVADO' : 'DESATIVADO';
   };
 
   // ----- LZZ floating button -----
@@ -618,7 +622,7 @@ setInterval(()=>{
   // Button ARMAS on menu near salinhas
   if(!el('btnLoadout')){
     var b=document.createElement('button');
-    b.id='btnLoadout'; b.className='mb'; b.textContent='🔫 ARMAS';
+    b.id='btnLoadout'; b.className='mb'; b.textContent='🔫 ARMAS (salinha)'; b.style.display='none';
     b.style.borderColor='#f59e0b';
     b.onclick=function(){ if(window.NET&&NET.openLoadout) NET.openLoadout(); };
     var menu=document.getElementById('menu');
@@ -668,17 +672,69 @@ setInterval(()=>{
 })();
 
 window.__openVault=function(){
-  if(!window.ME)return;
-  var owned=ME.unlocked||[];
-  var html='<div class="bx" style="max-width:420px;width:94vw;max-height:85vh;overflow:auto"><b>🏦 COFRE / INVENTÁRIO</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0">';
-  if(!owned.length) html+='<small>Nenhum item ainda. Compre na LOJA.</small>';
-  owned.forEach(function(id){
-    html+='<div style="background:#1b2740;border:2px solid #3a5a86;border-radius:10px;padding:8px"><b style="font-size:12px">'+id+'</b><br><button type="button" class="ib2 g" style="width:100%;margin-top:4px;font-size:11px" onclick="tx({t:\'look\',look:Object.assign({},(window.SV&&SV.look)||{},{skin:\''+id+'\'})});toast(\'Equipado\')">EQUIPAR</button></div>';
-  });
-  html+='</div><button type="button" class="ib2 r" style="width:100%" id="vaultClose">FECHAR</button></div>';
+  if(!window.ME){toast('Faça login primeiro');return;}
+  var owned=ME.unlocked||ME.inv||[];
   var o=document.getElementById('vaultUI');
-  if(!o){o=document.createElement('div');o.id='vaultUI';o.style.cssText='display:flex;position:fixed;inset:0;background:#000c;z-index:24;align-items:center;justify-content:center';document.body.appendChild(o);}
-  o.style.display='flex';o.innerHTML=html;
-  var c=document.getElementById('vaultClose');
-  if(c)c.onclick=function(){o.style.display='none'};
+  if(!o){
+    o=document.createElement('div');
+    o.id='vaultUI';
+    o.style.cssText='display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:50;align-items:center;justify-content:center;padding:10px';
+    document.body.appendChild(o);
+  }
+  var names={
+    skin_gold:'Skin Dourada',skin_shadow:'Skin Sombra',skin_neon:'Skin Neon',skin_camo:'Skin Camuflada',
+    hair_spiky:'Cabelo Espetado',hair_long:'Cabelo Longo',hair_buzz:'Cabelo Raspado',
+    hat_crown:'Coroa Real',hat_cap:'Boné Street',hat_helm:'Capacete Tático',
+    beard_short:'Barbinha Curta',beard_full:'Barba Cheia',face_scar:'Cicatriz',
+    back_cape:'Capa Real',back_pack:'Mochila Tática',back_wings:'Asas Neon',
+    ice_wall:'Pacote Gelo',emote_win:'Emote Vitória',emote_wave:'Emote Aceno',trail_fire:'Rastro de Fogo'
+  };
+  var html='<div class="bx" style="max-width:440px;width:96vw;max-height:88vh;overflow:auto;border-color:#38bdf8">';
+  html+='<b>🏦 COFRE</b> · '+esc(ME.name||'')+(ME.badge?' <span style="color:#f97316">✔</span>':'');
+  html+='<div style="color:#ffd700;margin:6px 0">'+(ME.diamonds||0)+' 💎</div>';
+  html+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0">';
+  if(!owned.length){
+    html+='<small style="grid-column:1/-1">Nenhum item ainda. Compre na LOJA.</small>';
+  } else {
+    owned.forEach(function(id){
+      var nm=names[id]||id;
+      html+='<div style="background:#1b2740;border:2px solid #3a5a86;border-radius:10px;padding:8px">';
+      html+='<b style="font-size:12px">'+esc(nm)+'</b>';
+      html+='<button type="button" class="ib2 g" style="width:100%;margin-top:6px;font-size:11px" data-eq="'+esc(id)+'">EQUIPAR</button>';
+      html+='</div>';
+    });
+  }
+  html+='</div><button type="button" class="ib2 r" id="vaultCloseBtn" style="width:100%">FECHAR</button></div>';
+  o.innerHTML=html;
+  o.style.display='flex';
+  o.style.alignItems='center';
+  o.style.justifyContent='center';
+  var cl=document.getElementById('vaultCloseBtn');
+  if(cl) cl.onclick=function(){o.style.display='none'};
+  o.querySelectorAll('button[data-eq]').forEach(function(b){
+    b.onclick=function(){
+      var id=b.getAttribute('data-eq');
+      var look=Object.assign({},(window.SV&&SV.look)||{});
+      if(id.indexOf('skin')===0) look.skin=id;
+      else if(id.indexOf('hair')===0) look.hair=id;
+      else if(id.indexOf('hat')===0) look.hat=id;
+      else if(id.indexOf('back')===0) look.back=id;
+      else if(id.indexOf('beard')===0||id.indexOf('face')===0) look.face=id;
+      tx({t:'look',look:look});
+      toast('Equipado: '+(names[id]||id));
+    };
+  });
 };
+function esc(s){return String(s).replace(/[<>&"']/g,function(c){return '&#'+c.charCodeAt(0)+';'})}
+
+
+(function(){
+  var _rl = NET._renderLobby;
+  NET._renderLobby = function(m){
+    if(_rl) _rl(m);
+    var a = document.getElementById('szArms');
+    if(a) a.onclick = function(){ if(NET.openLoadout) NET.openLoadout(); };
+    var st = document.getElementById('szStart');
+    if(st) st.onclick = function(ev){ ev&&ev.preventDefault(); if(NET.roomStart) NET.roomStart(); else if(typeof tx==='function') tx({t:'room_start'}); };
+  };
+})();
