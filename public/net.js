@@ -81,7 +81,7 @@ const fb=document.createElement('button');fb.className='mb';fb.textContent='👥
 const sb=document.createElement('button');sb.className='mb';sb.textContent='💎 LOJA';sb.onclick=()=>NET.shop();Q('#menu').insertBefore(sb,Q('#menu .go'));
 const rb=document.createElement('button');rb.className='mb';rb.textContent='🎫 RESGATAR';rb.onclick=()=>NET.redeem();Q('#menu').insertBefore(rb,Q('#menu .go'));
 const xb=document.createElement('button');xb.className='mb';xb.textContent='SAIR';xb.onclick=()=>{if(window.NET&&NET.logout)NET.logout()};Q('#menu').insertBefore(xb,Q('#menu .go'));
-const ab=document.createElement('button');ab.className='mb';ab.id='admBtn';ab.textContent='👑 ADM';ab.style.display='none';ab.style.borderColor='#ffd700';ab.onclick=()=>NET.adm();Q('#menu').insertBefore(ab,Q('#menu .go'));
+const ab=document.createElement('button');ab.className='mb';ab.id='admBtn';ab.textContent='👑 ADM';ab.style.display='none';ab.style.borderColor='#ffd700';ab.onclick=()=>NET.adm();Q('#menu').appendChild(ab);
 setInterval(()=>{const b=Q('#admBtn');if(b)b.style.display=(window.__admin||(ME&&ME.admin))?'block':'none'},2000);
 
 window.NET={tx,o:open,x:()=>{fm.style.display='none'},tb:t=>{tab=t;cur=null;rd()},q:()=>{if(!ME)return lgShow();tx({t:'join',mode})},cancel:()=>{tx({t:'leave'});ql.style.display='none'},
@@ -673,7 +673,7 @@ setInterval(()=>{
 
 window.__openVault=function(){
   if(!window.ME){toast('Faça login primeiro');return;}
-  var owned=ME.unlocked||ME.inv||[];
+  var owned=Array.from(new Set([...(ME.unlocked||[]),...(ME.inv||[])]));
   var o=document.getElementById('vaultUI');
   if(!o){
     o=document.createElement('div');
