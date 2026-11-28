@@ -100,7 +100,7 @@ roomStart:()=>tx({t:'room_start'}),
 roomRefresh:()=>tx({t:'room_list'}),
 
 redeem:()=>{tab='redeem';if(NET._openRedeem)NET._openRedeem();else{const e=Q('#redeemUI');if(e)e.style.display='flex';}},
-adm:()=>{if(!(window.__admin||(ME&&ME.admin)))return toast('Acesso negado');tab='adm';tx({t:'adm_list'});open('adm')},
+adm:()=>{if(!(window.__admin||(ME&&ME.admin)))return toast('Acesso negado');tab='adm';NET._openAdm()},
 doRedeem:()=>{const i=Q('#rcode');if(!i||!i.value.trim())return;tx({t:'redeem',code:i.value.trim()});i.value=''},
 closeRedeem:()=>{tab='menu';const e=Q('#redeemUI');if(e)e.style.display='none';},closeShop:()=>{tab='menu';const a=Q('#shopNew');if(a)a.style.display='none';const b=Q('#shopUI');if(b)b.style.display='none';const c=Q('#shop');if(c)c.style.display='none';},closeAdm:()=>{tab='menu';const e=Q('#admUI');if(e)e.style.display='none';},
 logout:()=>{tx({t:'logout',token:tok,all:1});tok=null;localStorage.removeItem('tok');ME=null;lgShow();},
