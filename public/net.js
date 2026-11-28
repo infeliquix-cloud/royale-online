@@ -1,3 +1,8 @@
+
+try {
+  var _lk = localStorage.getItem('ffzinh_look');
+  if (_lk && window.SV) SV.look = Object.assign(SV.look || {}, JSON.parse(_lk));
+} catch (e) {}
 // Camada online do jogo. Carregada depois do jogo (usa suas variáveis globais).
 (()=>{
 const WS=(location.protocol=='https:'?'wss://':'ws://')+location.host,Q=s=>document.querySelector(s);
@@ -24,13 +29,13 @@ if(tab=='me'){const s=ME.st;h+=`<div style="text-align:center">${av(ME,56)}<h3>$
 fm.innerHTML=h+'</div>'}
 const open=t=>{if(!ME)return lgShow();if(t)tab=t;fm.style.display='flex';rd()};
 function lgShow(){lg.style.display='flex';lg.innerHTML=`<div class=bx><b>ENTRAR / CRIAR CONTA</b><input id=ln placeholder="Nome (3-16)" maxlength=16><input id=lp type=password placeholder="Senha (4+)" onkeydown="event.stopPropagation();if(event.key=='Enter')NET.login()"><button class="ib2 g" onclick="NET.login()">ENTRAR</button> <small>Nome novo = cria conta</small><div id=le style="color:#f87171"></div></div>`}
-function startOnline(m){if(ONL&&ph=='play')return;clear();E=[P];ONL=1;mode_t=0;L=[];RMt={};const mn=m.pl.find(p=>p.id==ME.id)||{};Object.assign(P,{alive:1,hp:100,ar:50,wp:0,am:30,rs:999,gr:0,k:0,dm:0,skc:0,rl:0,cd:0,team:mn.team,x:mn.x,z:mn.z,y:0,vy:0,dt:0});P.g.visible=true;
+function startOnline(m){if(ONL&&ph=='play')return;clear();E=[P];ONL=1;mode_t=0;L=[];RMt={};const mn=m.pl.find(p=>p.id==ME.id)||{};const wpn=(m.weapons&&m.weapons.length)?m.weapons:(window.__loadout||[0,4]);P._weapons=wpn;Object.assign(P,{alive:1,hp:100,ar:50,wp:wpn[0],am:30,rs:999,gr:0,k:0,dm:0,skc:0,rl:0,cd:0,team:mn.team,x:mn.x,z:mn.z,y:0,vy:0,dt:0});if(m.map){window.__map=m.map;toast('Mapa: '+(m.map.name||m.map.id));}P.g.visible=true;
 for(const p of m.pl){if(p.id==ME.id)continue;const e=ent(0x888888,p.team,1);e.dummy=1;e.id=p.id;e.wp=0;e.x=e.tx=p.x;e.z=e.tz=p.z;e.ty=0;if(p.look)applyLook(e.g,p.look);E.push(e);RMt[p.id]=e}
 alive=E.length;ZC={x:m.z[0],z:m.z[1]};zr=300;zt=0;mt=0;sc.background.set(0x8ecdf0);sc.fog.color.set(0x9fd3f5);LB.visible=false;['#menu','#shop','#end'].forEach(s=>Q(s).style.display='none');Q('#hud').style.display='block';Q('#tc').style.display='block';ql.style.display='none';fm.style.display='none';ph='play';pl.visible=false;zm.visible=true;bt.style.display='block'}
 const H={
-authok(m){tok=m.token;localStorage.setItem('tok',tok);lg.style.display='none';cnx='conectado';window.__admin=!!m.admin;tx({t:'look',look:SV.look});top()},
+authok(m){tok=m.token;localStorage.setItem('tok',tok);lg.style.display='none';cnx='conectado';window.__admin=!!m.admin;if(!ME)ME={};ME.id=m.id;ME.admin=!!m.admin;tx({t:'look',look:SV.look});top()},
 err(m){toast('⚠️ '+esc(m.e));if(!ME){tok=null;localStorage.removeItem('tok');lgShow();const e=Q('#le');if(e)e.textContent=m.e}},
-me(m){ME=m;side();top();if(fm.style.display=='flex')rd()},
+me(m){ME=m;window.__admin=!!m.admin;window.__pzzEnabled=!!m.pzz;side();top();if(fm.style.display=='flex')rd();var bn=document.getElementById('meBadge');if(!bn){bn=document.createElement('div');bn.id='meBadge';bn.style.cssText='position:fixed;top:8px;left:54px;z-index:30;font:700 13px system-ui;color:#fff;text-shadow:0 0 4px #000';document.body.appendChild(bn);}bn.innerHTML=(ME.name||'')+(ME.badge?' <span style="color:#f97316">✔</span>':'')+' · '+(ME.diamonds||0)+'💎';},
 found(m){res=m.r;rd()},prof(m){pfd=Object.assign(pfd||{},m.u,{s:m.u});rd()},
 note(m){if(m.k=='req')toast(`👥 <b>${esc(m.from.name)}</b> quer ser seu amigo <button class="ib2 g" onclick="tx({t:'fr_acc',id:'${m.from.id}'});this.closest('.tt').remove()">Aceitar</button><button class="ib2 r" onclick="tx({t:'fr_dec',id:'${m.from.id}'});this.closest('.tt').remove()">Recusar</button>`,12000);else toast(esc(m.txt))},
 inv(m){toast(`📨 <b>${esc(m.from.name)}</b> convidou você para a equipe <button class="ib2 g" onclick="tx({t:'inv_acc',party:'${m.party}'});this.closest('.tt').remove()">Aceitar</button><button class="ib2 r" onclick="this.closest('.tt').remove()">Recusar</button>`,15000)},
@@ -40,12 +45,14 @@ p(m){rtt=Date.now()-m.ts;top()},
 logout_ok(m){tok=null;localStorage.removeItem('tok');ME=null;window.__admin=0;lgShow();toast('Saiu da conta')},lobby_state(m){window.__lobby=m.code?m:null;if(NET._renderLobby)NET._renderLobby(m)},
 room_list(m){window.__rooms=m.list||[];if(NET._renderRooms)NET._renderRooms()},
 ice_left(m){window.__ice=m.n;const el=document.getElementById('iceCnt');if(el)el.textContent=m.n;},
+loadout_ok(m){window.__loadout=m.weapons;toast('Armas confirmadas: '+(m.weapons||[]).join(', '));if(NET._renderLoadout)NET._renderLoadout();},
+weapons_list(m){window.__weapons=m.items||[];window.__loadout=m.selected;if(NET._renderLoadout)NET._renderLoadout();},
 wall(m){if(window.ROYALE_FX&&m.wall)ROYALE_FX.addWall(m.wall)},
 walls(m){if(window.ROYALE_FX)ROYALE_FX.syncWalls(m.list||[])},
 redeem_ok(m){toast('✅ '+esc(m.msg||'Código resgatado!'));if(ME){ME.diamonds=m.diamonds;ME.unlocked=m.unlocked;ME.badge=m.badge}rd();side()},
 buy_ok(m){toast('✅ Item comprado!');if(ME){ME.diamonds=m.diamonds;ME.unlocked=m.unlocked;if(window.__shop)window.__shop._drawn=0}rd();const d=document.getElementById('shopDiam');if(d)d.textContent=(ME.diamonds||0)+' 💎';},
 shop(m){window.__shop=m.items;rd()},
-adm_ok(m){toast('✅ '+esc(m.msg||'OK'))},
+adm_ok(m){toast('✅ '+esc(m.msg||'OK'));if(m.target&&ME&&m.target.id===ME.id){ME.diamonds=m.target.diamonds;ME.badge=m.target.badge;side();top();}if(NET._openAdm){/* stay open */}},
 adm_list(m){window.__admPlayers=m.players;rd()},
 adm_logs(m){window.__admLogs=m.logs;rd()},
 
@@ -98,9 +105,12 @@ roomJoin:(code)=>tx({t:'room_join',code:String(code||'').toUpperCase()}),
 roomLeave:()=>tx({t:'room_leave'}),
 roomStart:()=>tx({t:'room_start'}),
 roomRefresh:()=>tx({t:'room_list'}),
+openLoadout:()=>{tx({t:'weapons_list'});if(NET._openLoadout)NET._openLoadout();},
+confirmLoadout:(w)=>tx({t:'set_loadout',weapons:w}),
+
 
 redeem:()=>{tab='redeem';if(NET._openRedeem)NET._openRedeem();else{const e=Q('#redeemUI');if(e)e.style.display='flex';}},
-adm:()=>{if(!(window.__admin||(ME&&ME.admin)))return toast('Acesso negado');tab='adm';tx({t:'adm_list'});open('adm')},
+adm:()=>{if(!(window.__admin||(ME&&ME.admin)))return toast('Acesso negado');tab='adm';tx({t:'adm_list'});if(NET._openAdm)NET._openAdm();else{const e=document.getElementById('admUI');if(e){e.style.display='flex';e.style.alignItems='center';e.style.justifyContent='center';}}},
 doRedeem:()=>{const i=Q('#rcode');if(!i||!i.value.trim())return;tx({t:'redeem',code:i.value.trim()});i.value=''},
 closeRedeem:()=>{tab='menu';const e=Q('#redeemUI');if(e)e.style.display='none';},closeShop:()=>{tab='menu';const a=Q('#shopNew');if(a)a.style.display='none';const b=Q('#shopUI');if(b)b.style.display='none';const c=Q('#shop');if(c)c.style.display='none';},closeAdm:()=>{tab='menu';const e=Q('#admUI');if(e)e.style.display='none';},
 logout:()=>{tx({t:'logout',token:tok,all:1});tok=null;localStorage.removeItem('tok');ME=null;lgShow();},
@@ -230,24 +240,41 @@ setInterval(()=>{
       return;
     }
     showOverlay(sal);
+    window.__lobby = m;
     var members = (m.m || []).map(function (p) {
       return '<div class="rw">' + esc(p.name) +
         (p.badge ? ' <span style="color:#f97316">✔</span>' : '') +
-        (p.lead ? ' (líder)' : '') + '</div>';
+        (p.lead ? ' 👑 líder' : '') + '</div>';
     }).join('');
-    var isLead = window.ME && m.lead === ME.id;
-    szBody(
-      '<b>' + esc(m.name) + '</b><br><small>Código: <b>' + esc(m.code) + '</b></small>' +
-      '<div style="margin:10px 0">' + (members || '...') + '</div>' +
-      (isLead
-        ? '<button type="button" class="ib2 g" id="szStart" style="width:100%">INICIAR PARTIDA</button>'
-        : '<small>Aguardando o líder iniciar...</small>') +
-      '<button type="button" class="ib2 r" id="szLeave" style="width:100%;margin-top:6px">Sair da sala</button>'
-    );
+    var isLead = m.isLead === true || !!(window.ME && ME.id && String(m.lead) === String(ME.id));
+    if (!isLead && m.m && window.ME) {
+      isLead = m.m.some(function (p) { return p.lead && String(p.id) === String(ME.id); });
+    }
+    var html = '<b>' + esc(m.name) + '</b><br><small>Código: <b style="color:#ffd700">' + esc(m.code) + '</b></small>';
+    html += '<div style="margin:10px 0">' + (members || '...') + '</div>';
+    if (isLead) {
+      html += '<button type="button" class="ib2 g" id="szStart" style="width:100%;padding:18px;font-size:17px;margin:8px 0">▶ INICIAR PARTIDA</button>';
+    } else {
+      html += '<div style="padding:12px;background:#1b2740;border-radius:10px;margin:8px 0;text-align:center">Aguardando o líder iniciar...</div>';
+    }
+    html += '<button type="button" class="ib2" id="szArms" style="width:100%;margin:6px 0;background:#92400e">🔫 ESCOLHER 2 ARMAS</button>';
+    html += '<button type="button" class="ib2 r" id="szLeave" style="width:100%;margin-top:6px">Sair da sala</button>';
+    szBody(html);
     var st = el('szStart');
-    if (st) st.onclick = function () { if (NET.roomStart) NET.roomStart(); };
+    if (st) {
+      st.onclick = function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (NET.roomStart) NET.roomStart();
+        else tx({ t: 'room_start' });
+      };
+    }
     var lv = el('szLeave');
-    if (lv) lv.onclick = function () { if (NET.roomLeave) NET.roomLeave(); hideOverlay(sal); };
+    if (lv) lv.onclick = function () {
+      if (NET.roomLeave) NET.roomLeave();
+      else tx({ t: 'room_leave' });
+      hideOverlay(sal);
+    };
   };
 
   // ----- Gelo button (repositioned, left side above jump area) -----
@@ -307,57 +334,39 @@ setInterval(()=>{
   document.body.appendChild(adm);
 
   function resolveNick(nick, cb) {
-    // use find then grant by id
     if (!nick) return toast('Informe o nick');
-    var handler = function (m) {
-      if (m.t !== 'found') return;
-      window.removeEventListener('message', handler);
-      var list = m.r || [];
-      var hit = list.find(function (p) { return p.name && p.name.toLowerCase() === nick.toLowerCase(); }) || list[0];
-      if (!hit) return toast('Jogador não encontrado');
-      cb(hit.id, hit.name);
-    };
-    // Hook into H.found temporarily
-    var prev = H.found;
-    H.found = function (m) {
-      if (prev) prev(m);
-      var list = m.r || [];
-      var hit = list.find(function (p) { return p.name && p.name.toLowerCase() === nick.toLowerCase(); }) || list[0];
-      H.found = prev;
-      if (!hit) return toast('Jogador não encontrado: ' + nick);
-      cb(hit.id, hit.name);
-    };
-    tx({ t: 'find', q: nick });
+    // Prefer server-side nick resolution via adm_grant
+    cb(null, nick);
   }
 
   el('admSendD').onclick = function () {
     var nick = (el('admNickD').value || '').trim();
     var qty = +el('admQtyD').value || 0;
+    if (!nick) return toast('Informe o nick');
     if (!qty) return toast('Quantidade inválida');
-    resolveNick(nick, function (id, name) {
-      tx({ t: 'adm_grant', id: id, diamonds: qty });
-      toast('Diamantes enviados para ' + name);
-    });
+    tx({ t: 'adm_grant', nick: nick, diamonds: qty });
+    toast('Enviando ' + qty + ' diamantes para ' + nick + '...');
   };
   el('admSendV').onclick = function () {
     var nick = (el('admNickV').value || '').trim();
-    resolveNick(nick, function (id, name) {
-      tx({ t: 'adm_grant', id: id, item: 'badge_verify' });
-      toast('Verificado concedido a ' + name);
-    });
+    if (!nick) return toast('Informe o nick');
+    tx({ t: 'adm_grant', nick: nick, item: 'badge_verify', badge: true });
+    toast('Concedendo verificado a ' + nick + '...');
   };
   el('admSendU').onclick = function () {
     var nick = (el('admNickU').value || '').trim();
+    if (!nick) return toast('Informe o nick');
     if (!confirm('Desbloquear tudo para ' + nick + '?')) return;
-    resolveNick(nick, function (id, name) {
-      tx({ t: 'adm_grant', id: id, unlockAll: true });
-      toast('Tudo desbloqueado para ' + name);
-    });
+    tx({ t: 'adm_grant', nick: nick, unlockAll: true });
+    toast('Desbloqueando para ' + nick + '...');
   };
   el('admPzzBtn').onclick = function () {
     var on = !!(el('admPzz') && el('admPzz').checked);
-    tx({ t: 'adm_pzz', on: on });
-    toast(on ? 'PZZ ativado no servidor' : 'PZZ desativado');
+    var nick = (el('admNickPzz') && el('admNickPzz').value || '').trim();
+    var payload = { t: 'adm_pzz', on: on };
+    if (nick) payload.nick = nick;
+    tx(payload);
+    toast(on ? 'Ativando PZZ...' : 'Desativando PZZ...');
   };
   el('admListBtn').onclick = function () { tx({ t: 'adm_list' }); };
   el('admClose').onclick = function () { hideOverlay(adm); if (typeof tab !== 'undefined') tab = 'menu'; };
@@ -386,7 +395,13 @@ setInterval(()=>{
   H.pzz_state = function (m) {
     window.__pzzEnabled = !!m.on;
     var b = el('lzzPzzBtn');
-    if (b) b.style.display = window.__pzzEnabled ? 'block' : 'none';
+    if (b) {
+      b.style.display = 'block';
+      b.textContent = window.__pzzEnabled ? 'PZZ · ATIVADO' : 'PZZ · DESATIVADO';
+      b.style.opacity = window.__pzzEnabled ? '1' : '0.5';
+    }
+    var st = el('lzzPzzState');
+    if (st) st.textContent = window.__pzzEnabled ? 'ATIVADO' : 'DESATIVADO';
   };
 
   // ----- LZZ floating button -----
@@ -544,4 +559,307 @@ setInterval(()=>{
     s.src = 'royale-fx.js';
     document.body.appendChild(s);
   }
+})();
+
+
+// ===== Loadout (2 armas) + fixes extras =====
+(function(){
+  function el(id){return document.getElementById(id)}
+  function esc(s){return String(s).replace(/[<>&"']/g,c=>'&#'+c.charCodeAt(0)+';')}
+
+  // Loadout panel
+  if(!el('loadoutUI')){
+    var box=document.createElement('div');
+    box.id='loadoutUI';
+    box.style.cssText='display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:42;align-items:center;justify-content:center;padding:10px';
+    box.innerHTML='<div class="bx" style="max-width:420px;width:100%;max-height:90vh;overflow:auto">'+
+      '<b>🔫 PREPARAÇÃO — 2 ARMAS</b>'+
+      '<p style="font-size:12px;color:#94a3b8">Escolha exatamente 2 armas para a partida</p>'+
+      '<div id="loadoutGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>'+
+      '<div id="loadoutSel" style="margin:10px 0;color:#ffd700"></div>'+
+      '<button type="button" class="ib2 g" id="loadoutOk" style="width:100%">CONFIRMAR ARMAS</button>'+
+      '<button type="button" class="ib2 r" id="loadoutClose" style="width:100%;margin-top:6px">Fechar</button>'+
+      '</div>';
+    document.body.appendChild(box);
+    window.__pickWeapons=[];
+    NET._openLoadout=function(){
+      box.style.display='flex';box.style.alignItems='center';box.style.justifyContent='center';
+      if(window.__loadout) window.__pickWeapons=window.__loadout.slice();
+      NET._renderLoadout();
+    };
+    NET._renderLoadout=function(){
+      var grid=el('loadoutGrid'); if(!grid) return;
+      var items=window.__weapons||[
+        {id:0,name:'Rifle de assalto'},{id:1,name:'Submetralhadora'},
+        {id:2,name:'Sniper'},{id:3,name:'Escopeta'},{id:4,name:'Pistola'}
+      ];
+      var pick=window.__pickWeapons||[];
+      grid.innerHTML=items.map(function(it){
+        var on=pick.indexOf(it.id)>=0;
+        return '<button type="button" class="ib2" data-wid="'+it.id+'" style="width:100%;border-color:'+(on?'#4ade80':'#3a5a86')+';background:'+(on?'#14532d':'#1b2740')+'">'+
+          esc(it.name)+(on?' ✓':'')+'</button>';
+      }).join('');
+      grid.querySelectorAll('button[data-wid]').forEach(function(b){
+        b.onclick=function(){
+          var id=+b.getAttribute('data-wid');
+          var p=window.__pickWeapons||[];
+          var i=p.indexOf(id);
+          if(i>=0) p.splice(i,1);
+          else {
+            if(p.length>=2){ toast('Máximo 2 armas'); return; }
+            p.push(id);
+          }
+          window.__pickWeapons=p;
+          NET._renderLoadout();
+        };
+      });
+      var sel=el('loadoutSel');
+      if(sel) sel.textContent='Selecionadas: '+(pick.length?pick.map(function(i){var x=items.find(function(z){return z.id===i});return x?x.name:i}).join(' + '):'nenhuma');
+    };
+    el('loadoutOk').onclick=function(){
+      var p=window.__pickWeapons||[];
+      if(p.length!==2) return toast('Escolha exatamente 2 armas');
+      NET.confirmLoadout(p);
+    };
+    el('loadoutClose').onclick=function(){ box.style.display='none'; };
+  }
+
+  // Button ARMAS on menu near salinhas
+  if(!el('btnLoadout')){
+    var b=document.createElement('button');
+    b.id='btnLoadout'; b.className='mb'; b.textContent='🔫 ARMAS (salinha)'; b.style.display='none';
+    b.style.borderColor='#f59e0b';
+    b.onclick=function(){ if(window.NET&&NET.openLoadout) NET.openLoadout(); };
+    var menu=document.getElementById('menu');
+    if(menu){
+      var go=menu.querySelector('.go');
+      if(go) menu.insertBefore(b, go);
+      else menu.appendChild(b);
+    }
+  }
+
+  // Reinforce ADM button
+  setInterval(function(){
+    var ab=el('admBtn');
+    if(!ab) return;
+    var isAdm=!!(window.__admin||(window.ME&&ME.admin));
+    ab.style.display=isAdm?'block':'none';
+    ab.onclick=function(){ if(window.NET&&NET.adm) NET.adm(); };
+  }, 1000);
+
+  // Reinforce lobby start: if leader and overlay open, ensure start btn
+  var prevRender=NET._renderLobby;
+  NET._renderLobby=function(m){
+    if(prevRender) prevRender(m);
+    if(!m||!m.code) return;
+    var isLead=!!(window.ME&&ME.id&&(String(m.lead)===String(ME.id)||(m.m||[]).some(function(p){return p.lead&&String(p.id)===String(ME.id)})));
+    var body=el('szBody');
+    if(!body) return;
+    // Always re-ensure start button for leader (mobile-friendly large)
+    if(isLead && !el('szStart')){
+      var btn=document.createElement('button');
+      btn.type='button'; btn.id='szStart'; btn.className='ib2 g';
+      btn.textContent='▶ INICIAR PARTIDA';
+      btn.style.cssText='width:100%;padding:16px;font-size:16px;margin-top:10px';
+      btn.onclick=function(){ if(NET.roomStart) NET.roomStart(); };
+      body.appendChild(btn);
+    } else if(isLead && el('szStart')){
+      el('szStart').style.cssText='width:100%;padding:16px;font-size:16px;margin-top:10px';
+      el('szStart').onclick=function(){ if(NET.roomStart) NET.roomStart(); };
+    }
+  };
+
+  // Friend requests panel helper in side
+  var prevSide=window.side;
+  // note with accept already exists
+
+  console.log('[FFZINH] loadout + adm + lobby start reinforce');
+})();
+
+window.__openVault=function(){
+  if(!window.ME){toast('Faça login primeiro');return;}
+  var owned=ME.unlocked||ME.inv||[];
+  var o=document.getElementById('vaultUI');
+  if(!o){
+    o=document.createElement('div');
+    o.id='vaultUI';
+    o.style.cssText='display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:50;align-items:center;justify-content:center;padding:10px';
+    document.body.appendChild(o);
+  }
+  var names={
+    skin_gold:'Skin Dourada',skin_shadow:'Skin Sombra',skin_neon:'Skin Neon',skin_camo:'Skin Camuflada',
+    hair_spiky:'Cabelo Espetado',hair_long:'Cabelo Longo',hair_buzz:'Cabelo Raspado',
+    hat_crown:'Coroa Real',hat_cap:'Boné Street',hat_helm:'Capacete Tático',
+    beard_short:'Barbinha Curta',beard_full:'Barba Cheia',face_scar:'Cicatriz',
+    back_cape:'Capa Real',back_pack:'Mochila Tática',back_wings:'Asas Neon',
+    ice_wall:'Pacote Gelo',emote_win:'Emote Vitória',emote_wave:'Emote Aceno',trail_fire:'Rastro de Fogo'
+  };
+  var html='<div class="bx" style="max-width:440px;width:96vw;max-height:88vh;overflow:auto;border-color:#38bdf8">';
+  html+='<b>🏦 COFRE</b> · '+esc(ME.name||'')+(ME.badge?' <span style="color:#f97316">✔</span>':'');
+  html+='<div style="color:#ffd700;margin:6px 0">'+(ME.diamonds||0)+' 💎</div>';
+  html+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0">';
+  if(!owned.length){
+    html+='<small style="grid-column:1/-1">Nenhum item ainda. Compre na LOJA.</small>';
+  } else {
+    owned.forEach(function(id){
+      var nm=names[id]||id;
+      html+='<div style="background:#1b2740;border:2px solid #3a5a86;border-radius:10px;padding:8px">';
+      html+='<b style="font-size:12px">'+esc(nm)+'</b>';
+      html+='<button type="button" class="ib2 g" style="width:100%;margin-top:6px;font-size:11px" data-eq="'+esc(id)+'">EQUIPAR</button>';
+      html+='</div>';
+    });
+  }
+  html+='</div><button type="button" class="ib2 r" id="vaultCloseBtn" style="width:100%">FECHAR</button></div>';
+  o.innerHTML=html;
+  o.style.display='flex';
+  o.style.alignItems='center';
+  o.style.justifyContent='center';
+  var cl=document.getElementById('vaultCloseBtn');
+  if(cl) cl.onclick=function(){o.style.display='none'};
+  o.querySelectorAll('button[data-eq]').forEach(function(b){
+    b.onclick=function(){
+      var id=b.getAttribute('data-eq');
+      var look=Object.assign({},(window.SV&&SV.look)||{});
+      if(id.indexOf('skin')===0) look.skin=id;
+      else if(id.indexOf('hair')===0) look.hair=id;
+      else if(id.indexOf('hat')===0) look.hat=id;
+      else if(id.indexOf('back')===0) look.back=id;
+      else if(id.indexOf('beard')===0||id.indexOf('face')===0) look.face=id;
+      tx({t:'look',look:look});
+      toast('Equipado: '+(names[id]||id));
+    };
+  });
+};
+function esc(s){return String(s).replace(/[<>&"']/g,function(c){return '&#'+c.charCodeAt(0)+';'})}
+
+
+(function(){
+  var _rl = NET._renderLobby;
+  NET._renderLobby = function(m){
+    if(_rl) _rl(m);
+    var a = document.getElementById('szArms');
+    if(a) a.onclick = function(){ if(NET.openLoadout) NET.openLoadout(); };
+    var st = document.getElementById('szStart');
+    if(st) st.onclick = function(ev){ ev&&ev.preventDefault(); if(NET.roomStart) NET.roomStart(); else if(typeof tx==='function') tx({t:'room_start'}); };
+  };
+})();
+
+
+// ===== COFRE (inventário) — interface própria, nunca abre a loja =====
+window.openCofre = function () {
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[<>&"']/g, function (c) {
+      return ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  if (!window.ME) {
+    if (typeof toast === 'function') toast('Faça login primeiro');
+    else alert('Faça login primeiro');
+    return;
+  }
+  var names = {
+    skin_gold: 'Skin Dourada', skin_shadow: 'Skin Sombra', skin_neon: 'Skin Neon', skin_camo: 'Skin Camuflada',
+    hair_spiky: 'Cabelo Espetado', hair_long: 'Cabelo Longo', hair_buzz: 'Cabelo Raspado',
+    hat_crown: 'Coroa Real', hat_cap: 'Boné Street', hat_helm: 'Capacete Tático',
+    beard_short: 'Barbinha Curta', beard_full: 'Barba Cheia', face_scar: 'Cicatriz',
+    back_cape: 'Capa Real', back_pack: 'Mochila Tática', back_wings: 'Asas Neon',
+    ice_wall: 'Pacote Gelo', emote_win: 'Emote Vitória', emote_wave: 'Emote Aceno', trail_fire: 'Rastro de Fogo'
+  };
+  var owned = [];
+  (ME.unlocked || []).forEach(function (id) { if (owned.indexOf(id) < 0) owned.push(id); });
+  (ME.inv || []).forEach(function (id) { if (owned.indexOf(id) < 0) owned.push(id); });
+
+  var o = document.getElementById('vaultUI');
+  if (!o) {
+    o = document.createElement('div');
+    o.id = 'vaultUI';
+    document.body.appendChild(o);
+  }
+  // Always reset style so it cannot inherit shop styles
+  o.style.cssText = 'display:flex;position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:60;align-items:center;justify-content:center;padding:10px';
+
+  var look = (window.SV && SV.look) || {};
+  var html = '<div style="background:#0b1426;border:2px solid #38bdf8;border-radius:14px;max-width:440px;width:96vw;max-height:88vh;overflow:auto;padding:14px;color:#fff;font:700 13px system-ui">';
+  html += '<div style="display:flex;justify-content:space-between;align-items:center">';
+  html += '<b style="font-size:16px">COFRE</b>';
+  html += '<button type="button" id="vaultX" style="background:#7f1d1d;color:#fff;border:0;border-radius:8px;padding:8px 12px">FECHAR</button></div>';
+  html += '<div style="margin:8px 0;color:#94a3b8">' + esc(ME.name) + (ME.badge ? ' <span style="color:#f97316">✔</span>' : '') + ' · <span style="color:#ffd700">' + (ME.diamonds || 0) + ' 💎</span></div>';
+  html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">';
+  if (!owned.length) {
+    html += '<div style="grid-column:1/-1;color:#94a3b8;padding:12px;background:#1b2740;border-radius:10px">Nenhum item no cofre ainda. Compre na LOJA.</div>';
+  } else {
+    owned.forEach(function (id) {
+      var nm = names[id] || id;
+      var equipped = (look.skin === id || look.hair === id || look.hat === id || look.back === id || look.face === id);
+      html += '<div style="background:#1b2740;border:2px solid ' + (equipped ? '#4ade80' : '#3a5a86') + ';border-radius:10px;padding:8px">';
+      html += '<b style="font-size:12px">' + esc(nm) + '</b>';
+      if (equipped) html += '<div style="color:#4ade80;font-size:11px">Equipado</div>';
+      html += '<button type="button" data-eq="' + esc(id) + '" style="width:100%;margin-top:6px;padding:8px;border-radius:8px;border:0;background:#166534;color:#fff;font:700 11px system-ui">' + (equipped ? 'EQUIPADO' : 'EQUIPAR') + '</button>';
+      html += '</div>';
+    });
+  }
+  html += '</div></div>';
+  o.innerHTML = html;
+
+  document.getElementById('vaultX').onclick = function () {
+    o.style.display = 'none';
+  };
+  o.querySelectorAll('button[data-eq]').forEach(function (b) {
+    b.onclick = function () {
+      var id = b.getAttribute('data-eq');
+      var look2 = Object.assign({}, (window.SV && SV.look) || {});
+      if (id.indexOf('skin') === 0) look2.skin = id;
+      else if (id.indexOf('hair') === 0) look2.hair = id;
+      else if (id.indexOf('hat') === 0) look2.hat = id;
+      else if (id.indexOf('back') === 0) look2.back = id;
+      else if (id.indexOf('beard') === 0 || id.indexOf('face') === 0) look2.face = id;
+      if (window.SV) SV.look = look2;
+      try { localStorage.setItem('ffzinh_look', JSON.stringify(look2)); } catch (e) {}
+      if (typeof tx === 'function') tx({ t: 'look', look: look2 });
+      if (typeof toast === 'function') toast('Equipado: ' + (names[id] || id));
+      window.openCofre(); // refresh
+    };
+  });
+};
+window.__openVault = window.openCofre;
+
+
+// ===== Salinhas: garantir botão INICIAR =====
+(function () {
+  var prev = H.lobby_state;
+  H.lobby_state = function (m) {
+    if (prev) prev(m);
+    window.__lobby = m;
+    // If leader and overlay may have failed, inject floating start
+    var isLead = m && (m.isLead === true || (window.ME && ME.id && String(m.lead) === String(ME.id)));
+    var old = document.getElementById('floatStart');
+    if (old) old.remove();
+    if (m && m.code && isLead && m.st === 'wait') {
+      var btn = document.createElement('button');
+      btn.id = 'floatStart';
+      btn.type = 'button';
+      btn.textContent = '▶ INICIAR PARTIDA';
+      btn.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:80;padding:16px 28px;font:800 16px system-ui;background:#16a34a;color:#fff;border:3px solid #bbf7d0;border-radius:14px;box-shadow:0 4px 20px #000a';
+      btn.onclick = function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (window.NET && NET.roomStart) NET.roomStart();
+        else if (typeof tx === 'function') tx({ t: 'room_start' });
+      };
+      document.body.appendChild(btn);
+    }
+    // hide when not in lobby wait
+    if (!m || !m.code || m.st !== 'wait') {
+      var x = document.getElementById('floatStart');
+      if (x) x.remove();
+    }
+  };
+  // also hide on start
+  var prevStart = H.start;
+  H.start = function (m) {
+    var x = document.getElementById('floatStart');
+    if (x) x.remove();
+    if (prevStart) prevStart(m);
+    else if (typeof startOnline === 'function') startOnline(m);
+  };
 })();
