@@ -15,6 +15,27 @@ const MAXP = 50;
 const PUB = path.join(__dirname, 'public');
 
 const WP = [22, .11, 30, 130, .02], ZM = [2.4, 1, .75], TS = { solo: 1, duo: 2, squad: 4 };
+
+const WEAPON_CATALOG = [
+  { id: 0, name: 'Rifle de assalto' },
+  { id: 1, name: 'Submetralhadora' },
+  { id: 2, name: 'Sniper' },
+  { id: 3, name: 'Escopeta' },
+  { id: 4, name: 'Pistola' }
+];
+const RANKED_MAPS = [
+  { id: 'berlim', name: 'Berlim' },
+  { id: 'nether', name: 'Nether' },
+  { id: 'pântano', name: 'Pântano' },
+  { id: 'porto', name: 'Porto' }
+];
+let rankedMapIdx = 0;
+function nextRankedMap() {
+  const m = RANKED_MAPS[rankedMapIdx % RANKED_MAPS.length];
+  rankedMapIdx++;
+  return m;
+}
+const loadouts = {}; // uid -> [w1, w2]
 const on = {}, rmOf = {}, party = {}, pOf = {}, rooms = {}, lobbies = {};
 let nid = 0;
 
@@ -41,8 +62,22 @@ const pq = p => p.m.forEach(i => to(i, { t: 'party', p: pv(p) }));
 function leaveP(id) { const p = party[pOf[id]]; if (!p) return; rm(p.m, id); delete pOf[id]; to(id, { t: 'party', p: null }); if (!p.m.length) delete party[p.id]; else { if (p.lead == id) p.lead = p.m[0]; pq(p); } }
 function autoTeam(r, mode) { const c = {}; Object.values(r.pl).forEach(q => { if (String(q.team)[0] == 'a') c[q.team] = (c[q.team] || 0) + 1; }); for (const t in c) if (c[t] < TS[mode]) return t; return 'a' + (++nid); }
 const alive = r => Object.values(r.pl).filter(p => p.alive);
-function startMsg(r, id) { return { t: 'start', room: r.id, mode: r.mode, z: [r.zx, r.zz], pl: Object.values(r.pl).map(p => ({ id: p.id, name: p.name, team: p.team, x: p.x, z: p.z, look: on[p.id] && on[p.id].look })) }; }
-function startRoom(r) { r.st = 'play'; r.t0 = Date.now(); r.zx = rnd(-60, 60); r.zz = rnd(-60, 60); const base = {}; for (const p of Object.values(r.pl)) { const b = base[p.team] || (base[p.team] = [rnd(-250, 250), rnd(-250, 250)]); p.x = b[0] + rnd(-5, 5); p.z = b[1] + rnd(-5, 5); p.lt = Date.now(); } Object.keys(r.pl).forEach(i => { to(i, startMsg(r, i)); to(i, { t: 'ice_left', n: (r.pl[i].items && r.pl[i].items.ice_wall) || 5 }); }); }
+function startMsg(r, id) {
+  const self = r.pl[id];
+  return {
+    t: 'start', room: r.id, mode: r.mode, map: r.map || { id: 'classic', name: 'Clássico' },
+    z: [r.zx, r.zz],
+    weapons: (self && self.weapons) || loadouts[id] || [0, 4],
+    wp: (self && self.wp) != null ? self.wp : 0,
+    pl: Object.values(r.pl).map(p => ({ id: p.id, name: p.name, team: p.team, x: p.x, z: p.z, look: on[p.id] && on[p.id].look }))
+  };
+}
+function startRoom(r) {
+  if (!r.map) {
+    if (r.mode === 'rank' || r.mode === 'ranked' || r.ranked) r.map = nextRankedMap();
+    else r.map = { id: 'classic', name: 'Clássico' };
+  }
+  r.st = 'play'; r.t0 = Date.now(); r.zx = rnd(-60, 60); r.zz = rnd(-60, 60); const base = {}; for (const p of Object.values(r.pl)) { const b = base[p.team] || (base[p.team] = [rnd(-250, 250), rnd(-250, 250)]); p.x = b[0] + rnd(-5, 5); p.z = b[1] + rnd(-5, 5); p.lt = Date.now(); } Object.keys(r.pl).forEach(i => { to(i, startMsg(r, i)); to(i, { t: 'ice_left', n: (r.pl[i].items && r.pl[i].items.ice_wall) || 5 }); }); }
 function resume(id) { const r = rooms[rmOf[id]]; if (r && r.st == 'play') { r.pl[id].dc = 0; to(id, startMsg(r, id)); } }
 function die(r, q, k) { if (!q.alive) return; q.alive = 0; q.hp = 0; if (k) k.k++; const ts = new Set(alive(r).filter(p => p.team != q.team).map(p => p.team)); q.rank = ts.size + 1; Object.keys(r.pl).forEach(i => to(i, { t: 'kill', v: q.id, a: k && k.id })); to(q.id, { t: 'dead', rank: q.rank }); const t2 = new Set(alive(r).map(p => p.team)); if (t2.size <= 1) endRoom(r, [...t2][0]); }
 async function endRoom(r, win) { if (r.st != 'play') return; r.st = 'end'; for (const p of Object.values(r.pl)) { const u = U(p.id), w = p.team == win; if (u) { u.st.g++; u.st.k += p.k; u.st.w += w ? 1 : 0; u.st.xp += 20 + p.k * 10 + (w ? 30 : 0); u.hist.push({ d: Date.now(), k: p.k, r: w ? 1 : p.rank || 2, m: r.mode }); await DB.saveUser(u); } to(p.id, { t: 'end', win: w, rank: w ? 1 : p.rank || 2, k: p.k }); } setTimeout(() => { Object.keys(r.pl).forEach(i => { delete rmOf[i]; refF(i); }); delete rooms[r.id]; }, 4000); }
@@ -77,13 +112,97 @@ const H = {
   },
   look(ws, m) { if (m.look && typeof m.look == 'object') ws.look = { skin: String(m.look.skin), hair: String(m.look.hair), hat: String(m.look.hat || ''), face: (m.look.face || []).slice(0, 4).map(String), back: String(m.look.back) }; },
   p(ws, m) { send(ws, { t: 'p', ts: m.ts, n: Object.keys(on).length }); },
-  find(ws, m) { const q = String(m.q || '').toLowerCase().trim(); if (!q) return; const all = Object.values(DB.mem.u); send(ws, { t: 'found', r: all.filter(x => x.id != ws.id && (x.id == q || x.name.toLowerCase().includes(q)) && !(x.bl || []).includes(ws.id)).slice(0, 8).map(x => pub(x.id)) }); },
+  async fr_add(ws, m) {
+    const a = await DB.getUser(ws.id);
+    const b = await DB.getUser(String(m.id || ''));
+    if (!a || !b) return send(ws, { t: 'err', e: 'Jogador não encontrado' });
+    if (b.id === a.id) return send(ws, { t: 'err', e: 'Não pode adicionar a si mesmo' });
+    a.fr = a.fr || []; a.rin = a.rin || []; a.rout = a.rout || []; a.bl = a.bl || [];
+    b.fr = b.fr || []; b.rin = b.rin || []; b.rout = b.rout || []; b.bl = b.bl || [];
+    if (a.fr.includes(b.id)) return send(ws, { t: 'err', e: 'Já são amigos' });
+    if (b.bl.includes(a.id) || a.bl.includes(b.id)) return send(ws, { t: 'err', e: 'Bloqueado' });
+    if (a.rout.includes(b.id)) return send(ws, { t: 'err', e: 'Pedido já enviado' });
+    if (b.priv && b.priv.noreq) return send(ws, { t: 'err', e: 'Este jogador não aceita pedidos' });
+    if (a.rin.includes(b.id)) {
+      // mutual: accept
+      a.rin = a.rin.filter(x => x !== b.id);
+      b.rout = b.rout.filter(x => x !== a.id);
+      if (!a.fr.includes(b.id)) a.fr.push(b.id);
+      if (!b.fr.includes(a.id)) b.fr.push(a.id);
+      await DB.saveUser(a); await DB.saveUser(b);
+      refresh(a.id); refresh(b.id);
+      to(b.id, { t: 'note', k: 'fr', txt: a.name + ' aceitou o pedido de amizade' });
+      return send(ws, { t: 'note', k: 'fr', txt: 'Agora vocês são amigos!' });
+    }
+    if (!a.rout.includes(b.id)) a.rout.push(b.id);
+    if (!b.rin.includes(a.id)) b.rin.push(a.id);
+    await DB.saveUser(a); await DB.saveUser(b);
+    to(b.id, { t: 'note', k: 'req', from: pub(a.id), txt: a.name + ' quer ser seu amigo' });
+    refresh(a.id); refresh(b.id);
+    send(ws, { t: 'note', k: 'ok', txt: 'Pedido enviado' });
+  },
+  async fr_acc(ws, m) {
+    const a = await DB.getUser(ws.id);
+    const b = await DB.getUser(String(m.id || ''));
+    if (!a || !b) return send(ws, { t: 'err', e: 'Jogador não encontrado' });
+    a.rin = a.rin || []; a.rout = a.rout || []; a.fr = a.fr || [];
+    b.rin = b.rin || []; b.rout = b.rout || []; b.fr = b.fr || [];
+    if (!a.rin.includes(b.id)) return send(ws, { t: 'err', e: 'Pedido não encontrado' });
+    a.rin = a.rin.filter(x => x !== b.id);
+    b.rout = b.rout.filter(x => x !== a.id);
+    if (!a.fr.includes(b.id)) a.fr.push(b.id);
+    if (!b.fr.includes(a.id)) b.fr.push(a.id);
+    await DB.saveUser(a); await DB.saveUser(b);
+    refresh(a.id); refresh(b.id);
+    to(b.id, { t: 'note', k: 'fr', txt: a.name + ' aceitou seu pedido' });
+    send(ws, { t: 'note', k: 'fr', txt: 'Amizade aceita!' });
+  },
+  async fr_dec(ws, m) {
+    const a = await DB.getUser(ws.id);
+    const b = await DB.getUser(String(m.id || ''));
+    if (!a) return;
+    a.rin = (a.rin || []).filter(x => x !== (b && b.id));
+    if (b) { b.rout = (b.rout || []).filter(x => x !== a.id); await DB.saveUser(b); refresh(b.id); }
+    await DB.saveUser(a); refresh(a.id);
+  },
+  async fr_rem(ws, m) {
+    const a = await DB.getUser(ws.id);
+    const b = await DB.getUser(String(m.id || ''));
+    if (!a) return;
+    a.fr = (a.fr || []).filter(x => x !== (b && b.id));
+    if (b) { b.fr = (b.fr || []).filter(x => x !== a.id); await DB.saveUser(b); refresh(b.id); }
+    await DB.saveUser(a); refresh(a.id);
+  },
+  async fr_cancel(ws, m) {
+    const a = await DB.getUser(ws.id);
+    const b = await DB.getUser(String(m.id || ''));
+    if (!a) return;
+    a.rout = (a.rout || []).filter(x => x !== (b && b.id));
+    if (b) { b.rin = (b.rin || []).filter(x => x !== a.id); await DB.saveUser(b); refresh(b.id); }
+    await DB.saveUser(a); refresh(a.id);
+  },
+  async find(ws, m) {
+    const q = String(m.q || '').toLowerCase().trim();
+    if (!q) return;
+    let all = Object.values(DB.mem.u || {});
+    // also search persisted users
+    try {
+      if (DB.listUsers) {
+        const listed = await DB.listUsers();
+        const map = {};
+        all.forEach(u => { map[u.id] = u; });
+        (listed || []).forEach(u => { if (u && u.id) map[u.id] = DB.ensureFields(u); DB.mem.u[u.id] = map[u.id]; });
+        all = Object.values(map);
+      }
+    } catch (e) {}
+    send(ws, { t: 'found', r: all.filter(x => x.id != ws.id && (String(x.id) === q || (x.name || '').toLowerCase().includes(q)) && !(x.bl || []).includes(ws.id)).slice(0, 8).map(x => pub(x.id)) });
+  },
   prof(ws, m) { const u = U(m.id); if (u && !(u.bl || []).includes(ws.id)) send(ws, { t: 'prof', u: { id: u.id, name: u.name, xp: u.st.xp, g: u.st.g, k: u.st.k, w: u.st.w, badge: !!u.badge } }); },
-  async fr_add(ws, m) { const a = U(ws.id), b = U(m.id); if (!b || b.id == a.id || a.fr.includes(b.id) || b.bl.includes(a.id) || a.rout.includes(b.id)) return; if (b.priv && b.priv.noreq) return send(ws, { t: 'err', e: 'Este jogador não aceita pedidos' }); if (a.rin.includes(b.id)) return H.fr_acc(ws, m); a.rout.push(b.id); b.rin.push(a.id); to(b.id, { t: 'note', k: 'req', from: pub(a.id) }); refresh(a.id); refresh(b.id); await DB.saveUser(a); await DB.saveUser(b); },
-  async fr_acc(ws, m) { const a = U(ws.id), b = U(m.id); if (!b || !a.rin.includes(b.id)) return; rm(a.rin, b.id); rm(b.rout, a.id); a.fr.push(b.id); b.fr.push(a.id); refresh(a.id); refresh(b.id); await DB.saveUser(a); await DB.saveUser(b); },
-  async fr_dec(ws, m) { const a = U(ws.id), b = U(m.id); if (!b) return; rm(a.rin, b.id); rm(b.rout, a.id); refresh(a.id); refresh(b.id); await DB.saveUser(a); await DB.saveUser(b); },
-  async fr_cancel(ws, m) { const a = U(ws.id), b = U(m.id); if (!b) return; rm(a.rout, b.id); rm(b.rin, a.id); refresh(a.id); refresh(b.id); await DB.saveUser(a); await DB.saveUser(b); },
-  async fr_rem(ws, m) { const a = U(ws.id), b = U(m.id); if (!b) return; rm(a.fr, b.id); rm(b.fr, a.id); refresh(a.id); refresh(b.id); await DB.saveUser(a); await DB.saveUser(b); },
+
+
+
+
+
   async block(ws, m) { const a = U(ws.id); if (!U(m.id) || a.bl.includes(m.id)) return; a.bl.push(m.id); H.fr_rem(ws, m); H.fr_dec(ws, m); H.fr_cancel(ws, m); await DB.saveUser(a); },
   async report(ws, m) { await DB.addReport({ by: ws.id, id: m.id, why: String(m.why || '').slice(0, 200), at: Date.now() }); send(ws, { t: 'note', k: 'info', txt: 'Denúncia enviada' }); },
   async priv(ws, m) { const u = U(ws.id); u.priv.noreq = !!m.noreq; await DB.saveUser(u); },
@@ -92,7 +211,7 @@ const H = {
   inv_acc(ws, m) { const p = party[m.party]; if (!p || pOf[ws.id] || rmOf[ws.id] || p.m.length >= TS[p.mode]) return; p.m.push(ws.id); pOf[ws.id] = p.id; pq(p); },
   pmode(ws, m) { const p = party[pOf[ws.id]]; if (!p || p.lead != ws.id) return; if (TS[m.mode]) p.mode = m.mode; pq(p); },
   pleave(ws, m) { leaveP(ws.id); },
-  join(ws, m) { if (rmOf[ws.id]) return; leaveP(ws.id); let r = Object.values(rooms).find(x => x.st == 'wait' && x.mode == (m.mode || 'solo') && Object.keys(x.pl).length < MAXP); if (!r) r = rooms[++nid] = { id: String(nid), st: 'wait', mode: m.mode || 'solo', pl: {}, at: 0 }; const team = autoTeam(r, r.mode); r.pl[ws.id] = { id: ws.id, name: U(ws.id).name, team, alive: 1, hp: 100, ar: 50, x: 0, y: 0, z: 0, yaw: 0, k: 0, am: WP[2], rl: 0, lf: 0, fl: 0, dc: 0, items: { ice_wall: 5 } }; rmOf[ws.id] = r.id; },
+  join(ws, m) { if (rmOf[ws.id]) return; leaveP(ws.id); let r = Object.values(rooms).find(x => x.st == 'wait' && x.mode == (m.mode || 'solo') && Object.keys(x.pl).length < MAXP); if (!r) r = rooms[++nid] = { id: String(nid), st: 'wait', mode: m.mode || 'solo', pl: {}, at: 0 }; const team = autoTeam(r, r.mode); r.pl[ws.id] = { id: ws.id, name: U(ws.id).name, team, alive: 1, hp: 100, ar: 50, x: 0, y: 0, z: 0, yaw: 0, k: 0, am: WP[2], rl: 0, lf: 0, fl: 0, dc: 0, items: { ice_wall: 5 }, weapons: (loadouts[ws.id]||[0,4]), wp: (loadouts[ws.id]||[0,4])[0] }; rmOf[ws.id] = r.id; },
   leave(ws, m) { leaveRoom(ws.id); leaveP(ws.id); },
   mv(ws, m) { const r = rooms[rmOf[ws.id]], p = r && r.pl[ws.id]; if (!p || r.st != 'play' || !p.alive) return; const now = Date.now(); if (p.lt && now - p.lt < 30) return; const dx = m.x - p.x, dz = m.z - p.z; if (Math.hypot(dx, dz) > 18) { to(ws.id, { t: 'fix', x: p.x, z: p.z }); return; } p.x = m.x; p.y = m.y || 0; p.z = m.z; p.yaw = m.yaw || 0; p.fl = m.f || 0; p.lt = now; },
   sh(ws, m) { const r = rooms[rmOf[ws.id]], p = r && r.pl[ws.id]; if (!p || r.st != 'play' || !p.alive) return; const now = Date.now(); if (now < p.lf + WP[1] * 800 || p.rl || p.am <= 0) return; const o = (m.o || []).map(Number), d = (m.d || []).map(Number); if (o.length != 3 || d.length != 3 || [...o, ...d].some(v => !isFinite(v))) return; if (Math.hypot(o[0] - p.x, o[1] - p.y - 1.5, o[2] - p.z) > 8) return; const l = Math.hypot(...d); if (!l) return; p.lf = now; p.am--; if (p.am <= 0) p.rl = now + 1500; const sp = WP[4], dr = d.map(v => v / l + rnd(-1, 1) * sp), dl = Math.hypot(...dr), dir = dr.map(v => v / dl); let best = null, bt = 1e9; for (const q of Object.values(r.pl)) { if (!q.alive || q.team == p.team) continue; const toQ = [q.x - o[0], (q.y + 1) - o[1], q.z - o[2]]; const t = (toQ[0] * dir[0] + toQ[1] * dir[1] + toQ[2] * dir[2]); if (t < 0 || t > WP[3]) continue; const cx = o[0] + dir[0] * t - q.x, cy = o[1] + dir[1] * t - (q.y + 1), cz = o[2] + dir[2] * t - q.z; if (Math.hypot(cx, cy, cz) < 0.7 && t < bt) { bt = t; best = q; } } const e = o.map((v, i) => v + dir[i] * (best ? bt : 80)); Object.keys(r.pl).forEach(i => to(i, { t: 'tr', a: p.id, e })); if (best) { const hy = e[1] - best.y, hd = Math.hypot(e[0] - best.x, e[2] - best.z); const z = hy > 1.65 ? 0 : (hy < .85 || hd > .3) ? 2 : 1; let dmg = WP[0] * ZM[z] * (z == 0 && best.ar > 0 ? .6 : 1); const shown = dmg, a = Math.min(best.ar, dmg * .5); best.ar -= a; dmg -= a; best.hp -= dmg; Object.keys(r.pl).forEach(i => to(i, { t: 'hit', v: best.id, a: p.id, d: +shown.toFixed(1), z, hp: Math.max(0, best.hp), ar: best.ar, e })); if (best.hp <= 0) die(r, best, p); } },
@@ -160,6 +279,16 @@ const H = {
     to(ws.id, { t: 'ice_left', n: p.items.ice_wall });
   },
 
+  set_loadout(ws, m) {
+    const a = Array.isArray(m.weapons) ? m.weapons.map(Number).filter(n => n >= 0 && n <= 4) : [];
+    const uniq = [...new Set(a)].slice(0, 2);
+    if (uniq.length !== 2) return send(ws, { t: 'err', e: 'Escolha exatamente 2 armas' });
+    loadouts[ws.id] = uniq;
+    send(ws, { t: 'loadout_ok', weapons: uniq });
+  },
+  weapons_list(ws, m) {
+    send(ws, { t: 'weapons_list', items: WEAPON_CATALOG, selected: loadouts[ws.id] || null });
+  },
   room_create(ws, m) {
     if (rmOf[ws.id] || Object.values(lobbies).some(L => L.m.includes(ws.id))) return send(ws, { t: 'err', e: 'Já está em uma sala' });
     const name = String(m.name || 'Sala').trim().slice(0, 24) || 'Sala';
@@ -205,10 +334,11 @@ const H = {
     const r = rooms[rid] = { id: String(rid), st: 'wait', mode: 'squad', pl: {}, at: 0, lobby: L.code };
     for (const id of L.m) {
       const team = autoTeam(r, r.mode);
+      const ld = loadouts[id] || [0, 4];
       r.pl[id] = {
         id, name: (U(id) && U(id).name) || '?', team, alive: 1, hp: 100, ar: 50,
-        x: 0, y: 0, z: 0, yaw: 0, k: 0, am: WP[2], rl: 0, lf: 0, fl: 0, dc: 0,
-        items: { ice_wall: 5 }
+        x: 0, y: 0, z: 0, yaw: 0, k: 0, am: WP[ld[0]] || WP[0], rl: 0, lf: 0, fl: 0, dc: 0,
+        items: { ice_wall: 5 }, weapons: ld, wp: ld[0]
       };
       rmOf[id] = r.id;
     }

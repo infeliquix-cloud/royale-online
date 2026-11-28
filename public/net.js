@@ -24,11 +24,11 @@ if(tab=='me'){const s=ME.st;h+=`<div style="text-align:center">${av(ME,56)}<h3>$
 fm.innerHTML=h+'</div>'}
 const open=t=>{if(!ME)return lgShow();if(t)tab=t;fm.style.display='flex';rd()};
 function lgShow(){lg.style.display='flex';lg.innerHTML=`<div class=bx><b>ENTRAR / CRIAR CONTA</b><input id=ln placeholder="Nome (3-16)" maxlength=16><input id=lp type=password placeholder="Senha (4+)" onkeydown="event.stopPropagation();if(event.key=='Enter')NET.login()"><button class="ib2 g" onclick="NET.login()">ENTRAR</button> <small>Nome novo = cria conta</small><div id=le style="color:#f87171"></div></div>`}
-function startOnline(m){if(ONL&&ph=='play')return;clear();E=[P];ONL=1;mode_t=0;L=[];RMt={};const mn=m.pl.find(p=>p.id==ME.id)||{};Object.assign(P,{alive:1,hp:100,ar:50,wp:0,am:30,rs:999,gr:0,k:0,dm:0,skc:0,rl:0,cd:0,team:mn.team,x:mn.x,z:mn.z,y:0,vy:0,dt:0});P.g.visible=true;
+function startOnline(m){if(ONL&&ph=='play')return;clear();E=[P];ONL=1;mode_t=0;L=[];RMt={};const mn=m.pl.find(p=>p.id==ME.id)||{};const wpn=(m.weapons&&m.weapons.length)?m.weapons:(window.__loadout||[0,4]);P._weapons=wpn;Object.assign(P,{alive:1,hp:100,ar:50,wp:wpn[0],am:30,rs:999,gr:0,k:0,dm:0,skc:0,rl:0,cd:0,team:mn.team,x:mn.x,z:mn.z,y:0,vy:0,dt:0});if(m.map){window.__map=m.map;toast('Mapa: '+(m.map.name||m.map.id));}P.g.visible=true;
 for(const p of m.pl){if(p.id==ME.id)continue;const e=ent(0x888888,p.team,1);e.dummy=1;e.id=p.id;e.wp=0;e.x=e.tx=p.x;e.z=e.tz=p.z;e.ty=0;if(p.look)applyLook(e.g,p.look);E.push(e);RMt[p.id]=e}
 alive=E.length;ZC={x:m.z[0],z:m.z[1]};zr=300;zt=0;mt=0;sc.background.set(0x8ecdf0);sc.fog.color.set(0x9fd3f5);LB.visible=false;['#menu','#shop','#end'].forEach(s=>Q(s).style.display='none');Q('#hud').style.display='block';Q('#tc').style.display='block';ql.style.display='none';fm.style.display='none';ph='play';pl.visible=false;zm.visible=true;bt.style.display='block'}
 const H={
-authok(m){tok=m.token;localStorage.setItem('tok',tok);lg.style.display='none';cnx='conectado';window.__admin=!!m.admin;tx({t:'look',look:SV.look});top()},
+authok(m){tok=m.token;localStorage.setItem('tok',tok);lg.style.display='none';cnx='conectado';window.__admin=!!m.admin;if(!ME)ME={};ME.id=m.id;ME.admin=!!m.admin;tx({t:'look',look:SV.look});top()},
 err(m){toast('⚠️ '+esc(m.e));if(!ME){tok=null;localStorage.removeItem('tok');lgShow();const e=Q('#le');if(e)e.textContent=m.e}},
 me(m){ME=m;side();top();if(fm.style.display=='flex')rd()},
 found(m){res=m.r;rd()},prof(m){pfd=Object.assign(pfd||{},m.u,{s:m.u});rd()},
@@ -40,6 +40,8 @@ p(m){rtt=Date.now()-m.ts;top()},
 logout_ok(m){tok=null;localStorage.removeItem('tok');ME=null;window.__admin=0;lgShow();toast('Saiu da conta')},lobby_state(m){window.__lobby=m.code?m:null;if(NET._renderLobby)NET._renderLobby(m)},
 room_list(m){window.__rooms=m.list||[];if(NET._renderRooms)NET._renderRooms()},
 ice_left(m){window.__ice=m.n;const el=document.getElementById('iceCnt');if(el)el.textContent=m.n;},
+loadout_ok(m){window.__loadout=m.weapons;toast('Armas confirmadas: '+(m.weapons||[]).join(', '));if(NET._renderLoadout)NET._renderLoadout();},
+weapons_list(m){window.__weapons=m.items||[];window.__loadout=m.selected;if(NET._renderLoadout)NET._renderLoadout();},
 wall(m){if(window.ROYALE_FX&&m.wall)ROYALE_FX.addWall(m.wall)},
 walls(m){if(window.ROYALE_FX)ROYALE_FX.syncWalls(m.list||[])},
 redeem_ok(m){toast('✅ '+esc(m.msg||'Código resgatado!'));if(ME){ME.diamonds=m.diamonds;ME.unlocked=m.unlocked;ME.badge=m.badge}rd();side()},
@@ -98,9 +100,12 @@ roomJoin:(code)=>tx({t:'room_join',code:String(code||'').toUpperCase()}),
 roomLeave:()=>tx({t:'room_leave'}),
 roomStart:()=>tx({t:'room_start'}),
 roomRefresh:()=>tx({t:'room_list'}),
+openLoadout:()=>{tx({t:'weapons_list'});if(NET._openLoadout)NET._openLoadout();},
+confirmLoadout:(w)=>tx({t:'set_loadout',weapons:w}),
+
 
 redeem:()=>{tab='redeem';if(NET._openRedeem)NET._openRedeem();else{const e=Q('#redeemUI');if(e)e.style.display='flex';}},
-adm:()=>{if(!(window.__admin||(ME&&ME.admin)))return toast('Acesso negado');tab='adm';tx({t:'adm_list'});open('adm')},
+adm:()=>{if(!(window.__admin||(ME&&ME.admin)))return toast('Acesso negado');tab='adm';tx({t:'adm_list'});if(NET._openAdm)NET._openAdm();else{const e=document.getElementById('admUI');if(e){e.style.display='flex';e.style.alignItems='center';e.style.justifyContent='center';}}},
 doRedeem:()=>{const i=Q('#rcode');if(!i||!i.value.trim())return;tx({t:'redeem',code:i.value.trim()});i.value=''},
 closeRedeem:()=>{tab='menu';const e=Q('#redeemUI');if(e)e.style.display='none';},closeShop:()=>{tab='menu';const a=Q('#shopNew');if(a)a.style.display='none';const b=Q('#shopUI');if(b)b.style.display='none';const c=Q('#shop');if(c)c.style.display='none';},closeAdm:()=>{tab='menu';const e=Q('#admUI');if(e)e.style.display='none';},
 logout:()=>{tx({t:'logout',token:tok,all:1});tok=null;localStorage.removeItem('tok');ME=null;lgShow();},
@@ -235,7 +240,8 @@ setInterval(()=>{
         (p.badge ? ' <span style="color:#f97316">✔</span>' : '') +
         (p.lead ? ' (líder)' : '') + '</div>';
     }).join('');
-    var isLead = window.ME && m.lead === ME.id;
+    var isLead = !!(window.ME && ME.id && String(m.lead) === String(ME.id));
+    if (!isLead && window.ME && m.m) { isLead = m.m.some(function(p){ return p.lead && String(p.id)===String(ME.id); }); }
     szBody(
       '<b>' + esc(m.name) + '</b><br><small>Código: <b>' + esc(m.code) + '</b></small>' +
       '<div style="margin:10px 0">' + (members || '...') + '</div>' +
@@ -545,3 +551,134 @@ setInterval(()=>{
     document.body.appendChild(s);
   }
 })();
+
+
+// ===== Loadout (2 armas) + fixes extras =====
+(function(){
+  function el(id){return document.getElementById(id)}
+  function esc(s){return String(s).replace(/[<>&"']/g,c=>'&#'+c.charCodeAt(0)+';')}
+
+  // Loadout panel
+  if(!el('loadoutUI')){
+    var box=document.createElement('div');
+    box.id='loadoutUI';
+    box.style.cssText='display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:42;align-items:center;justify-content:center;padding:10px';
+    box.innerHTML='<div class="bx" style="max-width:420px;width:100%;max-height:90vh;overflow:auto">'+
+      '<b>🔫 PREPARAÇÃO — 2 ARMAS</b>'+
+      '<p style="font-size:12px;color:#94a3b8">Escolha exatamente 2 armas para a partida</p>'+
+      '<div id="loadoutGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>'+
+      '<div id="loadoutSel" style="margin:10px 0;color:#ffd700"></div>'+
+      '<button type="button" class="ib2 g" id="loadoutOk" style="width:100%">CONFIRMAR ARMAS</button>'+
+      '<button type="button" class="ib2 r" id="loadoutClose" style="width:100%;margin-top:6px">Fechar</button>'+
+      '</div>';
+    document.body.appendChild(box);
+    window.__pickWeapons=[];
+    NET._openLoadout=function(){
+      box.style.display='flex';box.style.alignItems='center';box.style.justifyContent='center';
+      if(window.__loadout) window.__pickWeapons=window.__loadout.slice();
+      NET._renderLoadout();
+    };
+    NET._renderLoadout=function(){
+      var grid=el('loadoutGrid'); if(!grid) return;
+      var items=window.__weapons||[
+        {id:0,name:'Rifle de assalto'},{id:1,name:'Submetralhadora'},
+        {id:2,name:'Sniper'},{id:3,name:'Escopeta'},{id:4,name:'Pistola'}
+      ];
+      var pick=window.__pickWeapons||[];
+      grid.innerHTML=items.map(function(it){
+        var on=pick.indexOf(it.id)>=0;
+        return '<button type="button" class="ib2" data-wid="'+it.id+'" style="width:100%;border-color:'+(on?'#4ade80':'#3a5a86')+';background:'+(on?'#14532d':'#1b2740')+'">'+
+          esc(it.name)+(on?' ✓':'')+'</button>';
+      }).join('');
+      grid.querySelectorAll('button[data-wid]').forEach(function(b){
+        b.onclick=function(){
+          var id=+b.getAttribute('data-wid');
+          var p=window.__pickWeapons||[];
+          var i=p.indexOf(id);
+          if(i>=0) p.splice(i,1);
+          else {
+            if(p.length>=2){ toast('Máximo 2 armas'); return; }
+            p.push(id);
+          }
+          window.__pickWeapons=p;
+          NET._renderLoadout();
+        };
+      });
+      var sel=el('loadoutSel');
+      if(sel) sel.textContent='Selecionadas: '+(pick.length?pick.map(function(i){var x=items.find(function(z){return z.id===i});return x?x.name:i}).join(' + '):'nenhuma');
+    };
+    el('loadoutOk').onclick=function(){
+      var p=window.__pickWeapons||[];
+      if(p.length!==2) return toast('Escolha exatamente 2 armas');
+      NET.confirmLoadout(p);
+    };
+    el('loadoutClose').onclick=function(){ box.style.display='none'; };
+  }
+
+  // Button ARMAS on menu near salinhas
+  if(!el('btnLoadout')){
+    var b=document.createElement('button');
+    b.id='btnLoadout'; b.className='mb'; b.textContent='🔫 ARMAS';
+    b.style.borderColor='#f59e0b';
+    b.onclick=function(){ if(window.NET&&NET.openLoadout) NET.openLoadout(); };
+    var menu=document.getElementById('menu');
+    if(menu){
+      var go=menu.querySelector('.go');
+      if(go) menu.insertBefore(b, go);
+      else menu.appendChild(b);
+    }
+  }
+
+  // Reinforce ADM button
+  setInterval(function(){
+    var ab=el('admBtn');
+    if(!ab) return;
+    var isAdm=!!(window.__admin||(window.ME&&ME.admin));
+    ab.style.display=isAdm?'block':'none';
+    ab.onclick=function(){ if(window.NET&&NET.adm) NET.adm(); };
+  }, 1000);
+
+  // Reinforce lobby start: if leader and overlay open, ensure start btn
+  var prevRender=NET._renderLobby;
+  NET._renderLobby=function(m){
+    if(prevRender) prevRender(m);
+    if(!m||!m.code) return;
+    var isLead=!!(window.ME&&ME.id&&(String(m.lead)===String(ME.id)||(m.m||[]).some(function(p){return p.lead&&String(p.id)===String(ME.id)})));
+    var body=el('szBody');
+    if(!body) return;
+    // Always re-ensure start button for leader (mobile-friendly large)
+    if(isLead && !el('szStart')){
+      var btn=document.createElement('button');
+      btn.type='button'; btn.id='szStart'; btn.className='ib2 g';
+      btn.textContent='▶ INICIAR PARTIDA';
+      btn.style.cssText='width:100%;padding:16px;font-size:16px;margin-top:10px';
+      btn.onclick=function(){ if(NET.roomStart) NET.roomStart(); };
+      body.appendChild(btn);
+    } else if(isLead && el('szStart')){
+      el('szStart').style.cssText='width:100%;padding:16px;font-size:16px;margin-top:10px';
+      el('szStart').onclick=function(){ if(NET.roomStart) NET.roomStart(); };
+    }
+  };
+
+  // Friend requests panel helper in side
+  var prevSide=window.side;
+  // note with accept already exists
+
+  console.log('[FFZINH] loadout + adm + lobby start reinforce');
+})();
+
+window.__openVault=function(){
+  if(!window.ME)return;
+  var owned=ME.unlocked||[];
+  var html='<div class="bx" style="max-width:420px;width:94vw;max-height:85vh;overflow:auto"><b>🏦 COFRE / INVENTÁRIO</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0">';
+  if(!owned.length) html+='<small>Nenhum item ainda. Compre na LOJA.</small>';
+  owned.forEach(function(id){
+    html+='<div style="background:#1b2740;border:2px solid #3a5a86;border-radius:10px;padding:8px"><b style="font-size:12px">'+id+'</b><br><button type="button" class="ib2 g" style="width:100%;margin-top:4px;font-size:11px" onclick="tx({t:\'look\',look:Object.assign({},(window.SV&&SV.look)||{},{skin:\''+id+'\'})});toast(\'Equipado\')">EQUIPAR</button></div>';
+  });
+  html+='</div><button type="button" class="ib2 r" style="width:100%" id="vaultClose">FECHAR</button></div>';
+  var o=document.getElementById('vaultUI');
+  if(!o){o=document.createElement('div');o.id='vaultUI';o.style.cssText='display:flex;position:fixed;inset:0;background:#000c;z-index:24;align-items:center;justify-content:center';document.body.appendChild(o);}
+  o.style.display='flex';o.innerHTML=html;
+  var c=document.getElementById('vaultClose');
+  if(c)c.onclick=function(){o.style.display='none'};
+};
