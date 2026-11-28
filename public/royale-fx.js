@@ -241,6 +241,44 @@
     0xa78bfa  // pistol roxo
   ];
 
+  function buildDetailedGun(wpIdx) {
+    const g = new T.Group();
+    const metal = new T.MeshPhongMaterial({ color: 0x6b7280, shininess: 80, specular: 0x999999 });
+    const dark = new T.MeshPhongMaterial({ color: 0x1f2937, shininess: 40 });
+    const wood = new T.MeshPhongMaterial({ color: 0x5c3a21, shininess: 20 });
+    const poly = new T.MeshPhongMaterial({ color: 0x374151, shininess: 30 });
+    const accents = [0x22c55e, 0x38bdf8, 0xf59e0b, 0xef4444, 0xa78bfa];
+    const acc = new T.MeshPhongMaterial({ color: accents[wpIdx % 5], shininess: 60 });
+    // shared receiver
+    const body = new T.Mesh(new T.BoxGeometry(0.08, 0.12, 0.32), metal); body.position.set(0, 0.05, 0); g.add(body);
+    // barrel length by type
+    const barrelLen = [0.45, 0.28, 0.55, 0.32, 0.22][wpIdx] || 0.35;
+    const barrel = new T.Mesh(new T.CylinderGeometry(0.015, 0.018, barrelLen, 8), metal);
+    barrel.rotation.x = Math.PI / 2; barrel.position.set(0, 0.06, -barrelLen / 2 - 0.05); g.add(barrel);
+    // stock / grip
+    if (wpIdx !== 4) {
+      const stock = new T.Mesh(new T.BoxGeometry(0.05, 0.07, 0.16), wpIdx === 3 ? wood : poly);
+      stock.position.set(0, 0.02, 0.2); g.add(stock);
+    }
+    const grip = new T.Mesh(new T.BoxGeometry(0.04, 0.12, 0.05), dark);
+    grip.position.set(0, -0.06, 0.06); g.add(grip);
+    // magazine
+    const magH = [0.14, 0.16, 0.1, 0.08, 0.09][wpIdx] || 0.12;
+    const mag = new T.Mesh(new T.BoxGeometry(0.035, magH, 0.05), dark);
+    mag.position.set(0, -0.08, 0.0); g.add(mag);
+    // optic for sniper/rifle
+    if (wpIdx === 0 || wpIdx === 2) {
+      const scope = new T.Mesh(new T.CylinderGeometry(0.025, 0.025, 0.12, 8), acc);
+      scope.rotation.x = Math.PI / 2; scope.position.set(0, 0.14, -0.05); g.add(scope);
+    }
+    // shotgun pump
+    if (wpIdx === 3) {
+      const pump = new T.Mesh(new T.BoxGeometry(0.07, 0.05, 0.12), wood);
+      pump.position.set(0, 0.0, -0.12); g.add(pump);
+    }
+    g.position.set(0.15, 0.9, 0.25);
+    return g;
+  }
   function tintGun(entity, wpIdx) {
     if (!entity || !entity.g) return;
     const col = GUN_COLORS[wpIdx % GUN_COLORS.length];

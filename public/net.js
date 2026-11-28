@@ -863,3 +863,239 @@ window.__openVault = window.openCofre;
     else if (typeof startOnline === 'function') startOnline(m);
   };
 })();
+
+
+// ===== COFRE DEFINITIVO build 20261128c =====
+window.openCofre = function () {
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[<>&"']/g, function (c) {
+      return ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  if (!window.ME) {
+    if (typeof toast === 'function') toast('Faça login primeiro');
+    return;
+  }
+  // Itens gratuitos de base (sempre no cofre)
+  var FREE = [
+    { id: 'skin_default', name: 'Skin Padrão', free: true, slot: 'skin' },
+    { id: 'hair_default', name: 'Cabelo Padrão', free: true, slot: 'hair' },
+    { id: 'hat_none', name: 'Sem chapéu', free: true, slot: 'hat' },
+    { id: 'back_none', name: 'Sem costas', free: true, slot: 'back' }
+  ];
+  var CATALOG = {
+    skin_gold: { name: 'Skin Dourada', slot: 'skin' },
+    skin_shadow: { name: 'Skin Sombra', slot: 'skin' },
+    skin_neon: { name: 'Skin Neon', slot: 'skin' },
+    skin_camo: { name: 'Skin Camuflada', slot: 'skin' },
+    hair_spiky: { name: 'Cabelo Espetado', slot: 'hair' },
+    hair_long: { name: 'Cabelo Longo', slot: 'hair' },
+    hair_buzz: { name: 'Cabelo Raspado', slot: 'hair' },
+    hat_crown: { name: 'Coroa Real', slot: 'hat' },
+    hat_cap: { name: 'Boné Street', slot: 'hat' },
+    hat_helm: { name: 'Capacete Tático', slot: 'hat' },
+    beard_short: { name: 'Barbinha Curta', slot: 'face' },
+    beard_full: { name: 'Barba Cheia', slot: 'face' },
+    face_scar: { name: 'Cicatriz', slot: 'face' },
+    back_cape: { name: 'Capa Real', slot: 'back' },
+    back_pack: { name: 'Mochila Tática', slot: 'back' },
+    back_wings: { name: 'Asas Neon', slot: 'back' },
+    ice_wall: { name: 'Pacote Gelo', slot: 'item' },
+    emote_win: { name: 'Emote Vitória', slot: 'emote' },
+    emote_wave: { name: 'Emote Aceno', slot: 'emote' },
+    trail_fire: { name: 'Rastro de Fogo', slot: 'trail' }
+  };
+  var ownedIds = {};
+  FREE.forEach(function (x) { ownedIds[x.id] = x; });
+  (ME.unlocked || []).forEach(function (id) {
+    if (CATALOG[id]) ownedIds[id] = { id: id, name: CATALOG[id].name, slot: CATALOG[id].slot, free: false };
+    else ownedIds[id] = { id: id, name: id, slot: 'item', free: false };
+  });
+  (ME.inv || []).forEach(function (id) {
+    if (!ownedIds[id]) {
+      if (CATALOG[id]) ownedIds[id] = { id: id, name: CATALOG[id].name, slot: CATALOG[id].slot, free: false };
+      else ownedIds[id] = { id: id, name: id, slot: 'item', free: false };
+    }
+  });
+  var items = Object.keys(ownedIds).map(function (k) { return ownedIds[k]; });
+  var look = (window.SV && SV.look) || {};
+  try {
+    var saved = localStorage.getItem('ffzinh_look');
+    if (saved) look = Object.assign(look, JSON.parse(saved));
+  } catch (e) {}
+
+  var o = document.getElementById('vaultUI');
+  if (!o) {
+    o = document.createElement('div');
+    o.id = 'vaultUI';
+    document.body.appendChild(o);
+  }
+  // Fechar loja se estiver aberta
+  var sn = document.getElementById('shopNew'); if (sn) sn.style.display = 'none';
+  var su = document.getElementById('shopUI'); if (su) su.style.display = 'none';
+  var sh = document.getElementById('shop'); if (sh) sh.style.display = 'none';
+
+  o.style.cssText = 'display:flex;position:fixed;inset:0;background:rgba(0,0,0,0.93);z-index:70;align-items:center;justify-content:center;padding:10px';
+  var html = '<div style="background:#0b1426;border:2px solid #38bdf8;border-radius:14px;max-width:460px;width:96vw;max-height:90vh;overflow:auto;padding:14px;color:#fff;font:700 13px system-ui">';
+  html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">';
+  html += '<b style="font-size:17px">COFRE / INVENTÁRIO</b>';
+  html += '<button type="button" id="vaultX" style="background:#7f1d1d;color:#fff;border:0;border-radius:8px;padding:10px 14px;font:700 13px system-ui">FECHAR</button></div>';
+  html += '<div style="color:#94a3b8;margin-bottom:10px">' + esc(ME.name) + (ME.badge ? ' <span style="color:#f97316">✔</span>' : '') + ' · <span style="color:#ffd700">' + (ME.diamonds || 0) + ' 💎</span></div>';
+  html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">';
+  items.forEach(function (it) {
+    var eq = look[it.slot] === it.id || (it.slot === 'hat' && !look.hat && it.id === 'hat_none') || (it.slot === 'back' && (!look.back || look.back === '0') && it.id === 'back_none');
+    if (it.slot === 'skin' && !look.skin && it.id === 'skin_default') eq = true;
+    if (it.slot === 'hair' && !look.hair && it.id === 'hair_default') eq = true;
+    var icon = ({ skin: '👕', hair: '💇', hat: '🎩', face: '🧔', back: '🎒', item: '🧊', emote: '✨', trail: '🔥' })[it.slot] || '📦';
+    html += '<div style="background:#1b2740;border:2px solid ' + (eq ? '#4ade80' : '#3a5a86') + ';border-radius:12px;padding:10px">';
+    html += '<div style="font-size:28px;text-align:center">' + icon + '</div>';
+    html += '<b style="font-size:12px">' + esc(it.name) + '</b>';
+    if (it.free) html += '<div style="font-size:10px;color:#94a3b8">Gratuito</div>';
+    if (eq) html += '<div style="font-size:11px;color:#4ade80">Equipado</div>';
+    if (it.slot !== 'item' && it.slot !== 'emote' && it.slot !== 'trail') {
+      html += '<button type="button" data-eq="' + esc(it.id) + '" data-slot="' + esc(it.slot) + '" style="width:100%;margin-top:6px;padding:8px;border:0;border-radius:8px;background:' + (eq ? '#14532d' : '#1d4ed8') + ';color:#fff;font:700 11px system-ui">' + (eq ? 'EQUIPADO' : 'EQUIPAR') + '</button>';
+    }
+    html += '</div>';
+  });
+  html += '</div></div>';
+  o.innerHTML = html;
+  document.getElementById('vaultX').onclick = function () { o.style.display = 'none'; };
+  o.querySelectorAll('button[data-eq]').forEach(function (b) {
+    b.onclick = function () {
+      var id = b.getAttribute('data-eq');
+      var slot = b.getAttribute('data-slot');
+      var look2 = Object.assign({}, (window.SV && SV.look) || {});
+      if (id === 'hat_none') look2.hat = '';
+      else if (id === 'back_none') look2.back = '0';
+      else if (id === 'skin_default') look2.skin = '';
+      else if (id === 'hair_default') look2.hair = '';
+      else look2[slot] = id;
+      if (window.SV) SV.look = look2;
+      try { localStorage.setItem('ffzinh_look', JSON.stringify(look2)); } catch (e) {}
+      if (typeof tx === 'function') tx({ t: 'look', look: look2 });
+      if (typeof toast === 'function') toast('Equipado!');
+      window.openCofre();
+    };
+  });
+};
+window.__openVault = window.openCofre;
+
+
+// ===== DM dedicada build 20261128c =====
+window.openDM = function (friendId) {
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[<>&"']/g, function (c) {
+      return ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  if (!window.ME) return toast && toast('Faça login');
+  var o = document.getElementById('dmUI');
+  if (!o) {
+    o = document.createElement('div');
+    o.id = 'dmUI';
+    document.body.appendChild(o);
+  }
+  o.style.cssText = 'display:flex;position:fixed;inset:0;background:rgba(0,0,0,0.93);z-index:75;align-items:center;justify-content:center;padding:10px';
+
+  var friends = (ME.fr || []);
+  if (!friendId) {
+    // lista de amigos para conversar
+    var html = '<div style="background:#0b1426;border:2px solid #a78bfa;border-radius:14px;max-width:420px;width:96vw;max-height:90vh;overflow:auto;padding:14px;color:#fff;font:700 13px system-ui">';
+    html += '<div style="display:flex;justify-content:space-between"><b>💬 MENSAGENS (DM)</b><button type="button" id="dmX" style="background:#7f1d1d;color:#fff;border:0;border-radius:8px;padding:8px 12px">FECHAR</button></div>';
+    html += '<p style="color:#94a3b8;font-size:12px">Escolha um amigo para conversar</p>';
+    if (!friends.length) {
+      html += '<div style="padding:12px;background:#1b2740;border-radius:10px">Você ainda não tem amigos. Use Amigos → Buscar para adicionar.</div>';
+    } else {
+      friends.forEach(function (f) {
+        html += '<button type="button" data-dm="' + esc(f.id) + '" style="display:block;width:100%;text-align:left;margin:6px 0;padding:12px;border-radius:10px;border:2px solid #3a5a86;background:#1b2740;color:#fff;font:700 13px system-ui">' + esc(f.name) + (f.badge ? ' <span style="color:#f97316">✔</span>' : '') + '<br><small style="color:#94a3b8">' + (f.st === 'online' || f.on ? 'online' : (f.st || '')) + '</small></button>';
+      });
+    }
+    html += '</div>';
+    o.innerHTML = html;
+    document.getElementById('dmX').onclick = function () { o.style.display = 'none'; };
+    o.querySelectorAll('button[data-dm]').forEach(function (b) {
+      b.onclick = function () { window.openDM(b.getAttribute('data-dm')); };
+    });
+    return;
+  }
+
+  // conversa com amigo
+  var friend = friends.find(function (f) { return String(f.id) === String(friendId); }) || { id: friendId, name: 'Jogador' };
+  window.__dmTo = friendId;
+  var key = 'f' + friendId;
+  var logs = window.__dmLogs || (window.__dmLogs = {});
+  var msgs = logs[key] || [];
+
+  var html = '<div style="background:#0b1426;border:2px solid #a78bfa;border-radius:14px;max-width:420px;width:96vw;max-height:90vh;display:flex;flex-direction:column;padding:12px;color:#fff;font:700 13px system-ui">';
+  html += '<div style="display:flex;justify-content:space-between;align-items:center">';
+  html += '<button type="button" id="dmBack" style="background:#1e3a5f;color:#fff;border:0;border-radius:8px;padding:8px">←</button>';
+  html += '<b>💬 ' + esc(friend.name) + '</b>';
+  html += '<button type="button" id="dmX2" style="background:#7f1d1d;color:#fff;border:0;border-radius:8px;padding:8px 12px">✕</button></div>';
+  html += '<div id="dmMsgs" style="flex:1;overflow:auto;min-height:200px;max-height:50vh;background:#0a0f1a;border-radius:10px;padding:10px;margin:10px 0;font-weight:600">';
+  if (!msgs.length) html += '<div style="color:#64748b">Nenhuma mensagem ainda. Diga olá!</div>';
+  else msgs.forEach(function (m) {
+    var mine = m.mine;
+    html += '<div style="margin:6px 0;text-align:' + (mine ? 'right' : 'left') + '"><span style="display:inline-block;padding:8px 10px;border-radius:10px;background:' + (mine ? '#1d4ed8' : '#1b2740') + ';max-width:80%">' + esc(m.text) + '</span></div>';
+  });
+  html += '</div>';
+  html += '<div style="display:flex;gap:6px"><input id="dmInput" maxlength="200" placeholder="Mensagem..." style="flex:1;padding:10px;border-radius:8px;border:1px solid #3a5a86;background:#0a0f1a;color:#fff">';
+  html += '<button type="button" id="dmSend" style="padding:10px 14px;border:0;border-radius:8px;background:#7c3aed;color:#fff;font:700 13px system-ui">Enviar</button></div></div>';
+  o.innerHTML = html;
+
+  document.getElementById('dmBack').onclick = function () { window.openDM(null); };
+  document.getElementById('dmX2').onclick = function () { o.style.display = 'none'; window.__dmTo = null; };
+  document.getElementById('dmSend').onclick = function () {
+    var inp = document.getElementById('dmInput');
+    var v = (inp && inp.value || '').trim();
+    if (!v) return;
+    if (typeof tx === 'function') tx({ t: 'chat', sc: 'friend', to: friendId, text: v });
+    logs[key] = logs[key] || [];
+    logs[key].push({ text: v, mine: true });
+    inp.value = '';
+    window.openDM(friendId);
+  };
+};
+
+// Hook chat messages into DM logs
+(function () {
+  var prev = H.chat;
+  H.chat = function (m) {
+    if (prev) prev(m);
+    if (m.sc === 'friend' && window.ME) {
+      var other = String(m.from.id) === String(ME.id) ? m.to : m.from.id;
+      var key = 'f' + other;
+      window.__dmLogs = window.__dmLogs || {};
+      window.__dmLogs[key] = window.__dmLogs[key] || [];
+      window.__dmLogs[key].push({ text: m.text, mine: String(m.from.id) === String(ME.id), n: m.from.name });
+      if (window.__dmTo && String(window.__dmTo) === String(other) && document.getElementById('dmUI') && document.getElementById('dmUI').style.display === 'flex') {
+        window.openDM(other);
+      } else if (typeof toast === 'function' && String(m.from.id) !== String(ME.id)) {
+        toast('💬 ' + (m.from.name || '') + ': ' + m.text);
+      }
+    }
+  };
+})();
+
+// Botão DM no menu
+(function () {
+  function addBtn() {
+    if (document.getElementById('btnDM')) return;
+    var menu = document.getElementById('menu');
+    if (!menu) return;
+    var b = document.createElement('button');
+    b.id = 'btnDM';
+    b.className = 'mb';
+    b.textContent = '💬 DM';
+    b.style.borderColor = '#a78bfa';
+    b.onclick = function () { window.openDM(null); };
+    var go = menu.querySelector('.go');
+    if (go) menu.insertBefore(b, go);
+    else menu.appendChild(b);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addBtn);
+  else setTimeout(addBtn, 500);
+  setInterval(addBtn, 2000);
+})();
+
+console.log('[FFZINH] client build 20261128c');
+window.FFZINH_BUILD='20261128c';

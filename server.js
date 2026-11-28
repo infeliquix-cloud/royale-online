@@ -216,11 +216,11 @@ const H = {
     send(ws, { t: 'found', r: all.filter(x => x.id != ws.id && (String(x.id) === q || (x.name || '').toLowerCase().includes(q)) && !(x.bl || []).includes(ws.id)).slice(0, 8).map(x => pub(x.id)) });
   },
   prof(ws, m) { const u = U(m.id); if (u && !(u.bl || []).includes(ws.id)) send(ws, { t: 'prof', u: { id: u.id, name: u.name, xp: u.st.xp, g: u.st.g, k: u.st.k, w: u.st.w, badge: !!u.badge } }); },
-
-
-
-
-
+  
+  
+  
+  
+  
   async block(ws, m) { const a = U(ws.id); if (!U(m.id) || a.bl.includes(m.id)) return; a.bl.push(m.id); H.fr_rem(ws, m); H.fr_dec(ws, m); H.fr_cancel(ws, m); await DB.saveUser(a); },
   async report(ws, m) { await DB.addReport({ by: ws.id, id: m.id, why: String(m.why || '').slice(0, 200), at: Date.now() }); send(ws, { t: 'note', k: 'info', txt: 'Denúncia enviada' }); },
   async priv(ws, m) { const u = U(ws.id); u.priv.noreq = !!m.noreq; await DB.saveUser(u); },
@@ -430,9 +430,28 @@ setInterval(() => {
 
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg' };
 const srv = http.createServer((q, r) => {
+  if (q.url.split('?')[0] === '/version') {
+    r.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    return r.end(JSON.stringify({ build: '20261128c', name: 'FFZINH' }));
+  }
+
   const u = q.url.split('?')[0], f = path.join(PUB, path.normalize(u == '/' ? 'index.html' : u));
   if (!f.startsWith(PUB)) { r.writeHead(403); return r.end(); }
-  fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); return r.end('404'); } r.writeHead(200, { 'Content-Type': (mime[path.extname(f)] || 'text/plain') + '; charset=utf-8' }); r.end(d); });
+  fs.readFile(f, (e, d) => {
+    if (e) { r.writeHead(404); return r.end('404'); }
+    const ext = path.extname(f);
+    const headers = { 'Content-Type': (mime[ext] || 'text/plain') + '; charset=utf-8' };
+    // Evita cache antigo de JS/HTML no celular (causa das "atualizações que não aparecem")
+    if (ext === '.js' || ext === '.html' || ext === '') {
+      headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0';
+      headers['Pragma'] = 'no-cache';
+      headers['Expires'] = '0';
+    } else {
+      headers['Cache-Control'] = 'public, max-age=3600';
+    }
+    r.writeHead(200, headers);
+    r.end(d);
+  });
 });
 const wss = new WebSocketServer({ server: srv, maxPayload: 4096 });
 wss.on('connection', ws => {
@@ -452,5 +471,8 @@ wss.on('connection', ws => {
 
 (async () => {
   const mode = await DB.init();
-  srv.listen(PORT, () => console.log('Royale Online em :' + PORT + ' região=' + REGION + ' db=' + mode));
+  srv.listen(PORT, () => {
+  console.log('[FFZINH] server build 20261128c');
+  console.log('FFZINH em :' + PORT + ' região=' + REGION + ' db=' + (typeof mode !== 'undefined' ? mode : 'json'));
+});
 })();
