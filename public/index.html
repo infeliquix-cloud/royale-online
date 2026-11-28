@@ -23,7 +23,7 @@ canvas{display:block}#cr{transition:transform .1s}#cr.h{border-color:#f33;transf
 <div id="hud"><div id="dn"></div><div class="fx" id="sh"></div><div class="fx" id="dm"></div><div class="fx" id="di"><i></i></div><div id="kf"></div><div id="tl"></div><canvas id="mm" width="110" height="110"></canvas><div id="ms"></div><div id="cr"></div><div id="bl"><div class="b"><i id="hp" style="background:#ef4444"></i></div><div class="b"><i id="ar" style="background:#38bdf8"></i></div></div><div id="br"></div></div>
 <div id="tc"><div id="js"><div id="kn"></div></div>
 <button class="tb" id="bf" style="right:20px;bottom:70px;width:80px;height:80px;background:#c22a">ATIRAR</button><button class="tb" id="bj" style="right:110px;bottom:30px">PULAR</button><button class="tb" id="bc" style="right:110px;bottom:100px">AGACHAR</button><button class="tb" id="br2" style="left:150px;bottom:30px">CORRER</button><button class="tb" id="ba" style="right:20px;bottom:160px">MIRA</button><button class="tb" id="bre" style="right:90px;bottom:170px">RECARGA</button><button class="tb" id="bg" style="right:160px;bottom:140px">GRANADA</button><button class="tb" id="bq" style="right:200px;bottom:60px">CURA</button><button class="tb" id="bs" style="right:110px;bottom:240px;background:#06c9">SALTAR</button><button class="tb" id="bx" style="left:12px;top:90px;width:44px;height:44px">☰</button></div>
-<div id="menu"><b style="font-size:32px;letter-spacing:2px;text-shadow:0 3px 0 #a55a00,0 0 20px #ffb300">FFZINH</b><button class="mb" id="m0" onclick="setM('solo')">Solo</button><button class="mb" id="m1" onclick="setM('duo')">Dupla</button><button class="mb" id="m2" onclick="setM('squad')">Esquadrão</button><button class="mb go" onclick="start()">JOGAR</button><button class="mb" onclick="start('train')">TREINAMENTO</button><button class="mb" onclick="shop(0)">LOJA</button><button class="mb" onclick="(window.__openVault?window.__openVault():shop(1))">COFRE</button><button class="mb" onclick="inf(WP.map(w=>w[0]+' · dano '+w[1]+' · carregador '+w[3]).join('<br>')+'<br>Granada · dano 90')">ARMAS</button><button class="mb" onclick="snd_on=!snd_on;inf('Som: '+(snd_on?'ligado':'mudo'))">CONFIGURAÇÕES</button></div>
+<div id="menu"><b style="font-size:32px;letter-spacing:2px;text-shadow:0 3px 0 #a55a00,0 0 20px #ffb300">FFZINH</b><button class="mb" id="m0" onclick="setM('solo')">Solo</button><button class="mb" id="m1" onclick="setM('duo')">Dupla</button><button class="mb" id="m2" onclick="setM('squad')">Esquadrão</button><button class="mb go" onclick="start()">JOGAR</button><button class="mb" onclick="start('train')">TREINAMENTO</button><button class="mb" onclick="shop(0)">LOJA</button><button class="mb" onclick="if(window.NET&&window.getME&&getME()){window.__openVault&&window.__openVault()}else shop(1)">COFRE</button><button class="mb" onclick="inf(WP.map(w=>w[0]+' · dano '+w[1]+' · carregador '+w[3]).join('<br>')+'<br>Granada · dano 90')">ARMAS</button><button class="mb" onclick="snd_on=!snd_on;inf('Som: '+(snd_on?'ligado':'mudo'))">CONFIGURAÇÕES</button></div>
 <div id="shop"></div><div id="end"><b id="et" style="font-size:30px"></b><p id="ep"></p><button class="mb go" onclick="toMenu()">LOBBY</button></div><div id="info"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -54,23 +54,7 @@ g.eyes=[-1,1].map(i=>{const e=S(sp(.05),wh,i*.085,.04,.18,H);S(sp(.028),dk,0,0,.
 S(sp(.04),sk,0,-.02,.22,H);g.mouth=S(bx(.09,.02,.02),M(0x8a2a2a),0,-.1,.2,H);
 g.hair=S(new T.SphereGeometry(.235,12,8,0,6.29,0,1.7),hr,0,.02,-.01,H);g.helm=S(new T.SphereGeometry(.26,12,8,0,6.29,0,1.75),gn,0,.03,0,H);
 const lm=x=>{const a=G();a.position.set(x,1.58,0);body.add(a);S(cy(.07,.065,.34),sh,0,-.17,0,a);const e=G();e.position.y=-.34;a.add(e);S(cy(.06,.055,.3),sk,0,-.15,0,e);S(sp(.06),sk,0,-.32,0,e);return[a,e]};
-const l1=lm(-.37),r1=lm(.37);g.A=[l1[0],r1[0]];g.E=[l1[1],r1[1]];g.(function(){
-const metal=M(0x4a5568),dark=M(0x1a1f2e),grip=M(0x3d2914),poly=M(0x2d3748),steel=M(0x8a9bb0);
-const gg=G();gg.position.set(0,-.35,.12);r1[1].add(gg);
-// receiver
-S(bx(.07,.12,.28),metal,0,.05,0,gg);
-// barrel
-S(cy(.018,.018,.42),steel,0,.06,-.32,gg);
-// stock
-S(bx(.05,.08,.18),grip,0,.02,.22,gg);
-// magazine
-S(bx(.04,.14,.06),dark,0,-.08,.02,gg);
-// sight
-S(bx(.02,.04,.06),poly,0,.12,-.05,gg);
-// handguard
-S(bx(.06,.06,.2),poly,0,.04,-.18,gg);
-g.gunRoot=gg;
-})();
+const l1=lm(-.37),r1=lm(.37);g.A=[l1[0],r1[0]];g.E=[l1[1],r1[1]];g.gun=S(bx(.08,.55,.1),M(0x333333),0,-.4,.05,r1[1]);
 const lg=x=>{const h=G();h.position.set(x,.8,0);g.add(h);S(cy(.1,.085,.4),pn,0,-.2,0,h);const k=G();k.position.y=-.4;h.add(k);S(cy(.08,.07,.38),pn,0,-.19,0,k);S(bx(.14,.1,.26),g.sm=g.sm||M(0xf8fafc),0,-.42,.05,k);return[h,k]};
 const a1=lg(-.13),b1=lg(.13);g.L=[a1[0],b1[0]];g.K=[a1[1],b1[1]];g.m=sh;g.sh=sh;g.pn=pn;
 const X=g.X={},d2=M(0x111114),gd=new T.MeshLambertMaterial({color:0xf5c518,emissive:0x7a5a00}),hs=(r,t)=>new T.SphereGeometry(r,12,8,0,6.29,0,t),ag=()=>{const q=G();q.visible=false;H.add(q);return q},lo=(r,m,p,s)=>S(new T.SphereGeometry(r,12,8,0,6.29,1.85,1.2),m,0,0,.005,p).scale.set(.92,1.12,1);
