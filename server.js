@@ -107,9 +107,17 @@ const H = {
     if (!u || !u.admin) return send(ws, { t: 'err', e: 'Acesso negado' });
     const target = await DB.getUser(m.id);
     if (!target) return send(ws, { t: 'err', e: 'Jogador não encontrado' });
-    const amt = +m.diamonds || 0;
+    const amt = m.diamonds == null || m.diamonds === '' ? 0 : Number(m.diamonds);
+      if (!Number.isSafeInteger(amt) || amt < 0) {
+        return send(ws, { t: 'err', e: 'Quantidade de diamantes inválida' });
+      }
     if (amt) {
-      target.diamonds = (target.diamonds || 0) + amt;
+      const currentDiamonds = Number(target.diamonds || 0);
+      if (!Number.isSafeInteger(currentDiamonds) || currentDiamonds < 0 ||
+          !Number.isSafeInteger(currentDiamonds + amt)) {
+        return send(ws, { t: 'err', e: 'Saldo de diamantes fora do limite numérico seguro' });
+      }
+      target.diamonds = currentDiamonds + amt;
       await DB.addReport({ by: ws.id, id: m.id, why: 'ADM grant diamonds ' + amt, at: Date.now() });
       to(m.id, { t: 'adm_notify', txt: 'Você recebeu ' + amt + ' diamantes!' });
     }
