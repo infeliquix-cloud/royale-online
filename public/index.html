@@ -55,7 +55,7 @@ canvas{display:block}#cr{transition:transform .1s}#cr.h{border-color:#f33;transf
   <button class="mb" id="btnCofre" type="button" onclick="event.stopPropagation();window.openCofre&&window.openCofre()">COFRE</button>
   <button class="mb" type="button" onclick="window.openPass&&window.openPass()">PASSES</button>
   <button class="mb" type="button" onclick="start('train')">TREINO</button>
-  <button class="mb" type="button" onclick="snd_on=!snd_on;inf('Som: '+(snd_on?'ligado':'mudo'))">SOM</button>
+  <button class="mb" type="button" onclick="snd_on=!snd_on;const el=document.getElementById('info');if(el){el.textContent='Som: '+(snd_on?'ligado':'mudo');el.style.display='block'}">SOM</button>
 </div>
 </div>
 <div id="shop"></div><div id="end"><b id="et" style="font-size:30px"></b><p id="ep"></p><button class="mb go" onclick="toMenu()">LOBBY</button></div><div id="info"></div>

@@ -266,7 +266,7 @@ const H = {
     if (on[id] && on[id] != ws) { const o = on[id]; o.id = null; ws.look = o.look; try { o.close(); } catch (_) {} }
     ws.id = id; on[id] = ws;
     send(ws, { t: 'authok', token: m.token, id, region: REGION, admin: !!uu.admin }); send(ws, { t: 'pzz_state', on: !!uu.pzz });
-    refF(id); resume(id);
+    refF(id); refresh(id); resume(id);
   },
   look(ws, m) { if (m.look && typeof m.look == 'object') { const face = Array.isArray(m.look.face) ? m.look.face : (m.look.face ? [m.look.face] : []); ws.look = { skin: String(m.look.skin || ''), hair: String(m.look.hair || ''), hat: String(m.look.hat || ''), face: face.slice(0, 4).map(String), back: String(m.look.back || '') }; } },
   p(ws, m) { send(ws, { t: 'p', ts: m.ts, n: Object.keys(on).length }); },
