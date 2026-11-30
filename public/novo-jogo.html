@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10131b">
+<title>FFZINH — Sparky_aep</title>
+<style>
+:root{--bg:#0c0f16;--panel:#171c27;--panel2:#202838;--line:#303b50;--txt:#f3f6ff;--muted:#9da9bd;--accent:#78e08f;--gold:#ffd166}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -10%,#23394a 0,transparent 40%),var(--bg);color:var(--txt);font:15px system-ui,Segoe UI,sans-serif}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel2);color:var(--txt);border-radius:10px;padding:10px 14px}
+button:hover{border-color:var(--accent);transform:translateY(-1px)}button.primary{background:var(--accent);color:#102017;border:0;font-weight:800}
+header{display:flex;align-items:center;justify-content:space-between;padding:16px clamp(14px,4vw,48px);border-bottom:1px solid var(--line);background:#0c0f16dd;position:sticky;top:0;z-index:4;backdrop-filter:blur(12px)}
+.brand{font-weight:1000;letter-spacing:2px;font-size:22px}.brand span{color:var(--accent)}.creator{color:var(--muted);font-size:12px}
+main{max-width:1180px;margin:auto;padding:24px 16px 60px}.top{display:grid;grid-template-columns:1.4fr .8fr;gap:16px}
+.panel{background:linear-gradient(145deg,var(--panel),#121722);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 12px 32px #0003}
+.hero{min-height:230px;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(110deg,#1a2e34,#18212e 55%,#242b3b)}
+.eyebrow{color:var(--accent);font-weight:800;text-transform:uppercase;letter-spacing:2px;font-size:11px}
+h1{font-size:clamp(30px,5vw,54px);line-height:1;margin:10px 0}h2{font-size:18px;margin:0 0 14px}.muted{color:var(--muted)}.actions{display:flex;gap:9px;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:18px}.stat{background:#ffffff08;padding:12px;border-radius:12px}.stat b{display:block;font-size:22px}.stat small{color:var(--muted)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 14px}.tabs button.active{border-color:var(--accent);color:var(--accent);background:#78e08f12}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.item{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px}.item .emoji{font-size:30px}.item h3{margin:8px 0 4px}.item p{color:var(--muted);font-size:13px;min-height:34px}.item footer{display:flex;justify-content:space-between;align-items:center;gap:8px}.tag{font-size:11px;color:var(--gold);border:1px solid #66562c;padding:4px 7px;border-radius:99px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}.hidden{display:none!important}.notice{margin-top:16px;padding:12px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:12px}
+.room{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:13px;border-bottom:1px solid var(--line)}.room:last-child{border:0}
+input,select{background:#0d121b;color:var(--txt);border:1px solid var(--line);padding:10px;border-radius:9px;width:100%}
+.field{display:grid;gap:6px;margin:10px 0}.field label{color:var(--muted);font-size:12px}
+#arena{height:280px;position:relative;overflow:hidden;border-radius:14px;background:radial-gradient(circle at center,#2c4652,#111824 70%);border:1px solid var(--line);margin:14px 0;display:grid;place-items:center}
+.target{position:absolute;width:48px;height:48px;border-radius:50%;background:radial-gradient(circle,#f8fafc 0 12%,#e45b5b 13% 35%,#f8fafc 36% 48%,#e45b5b 49%);border:3px solid #fff;box-shadow:0 0 20px #e45b5b99}
+@media(max-width:720px){.top{grid-template-columns:1fr}header{align-items:flex-start}.stats{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<header><div><div class="brand">FF<span>ZINH</span></div><div class="creator">DESENVOLVIDO POR Sparky_aep</div></div><div class="row"><span class="tag">PRÉVIA DE DESENVOLVIMENTO</span></div></header>
+<main>
+<section class="top">
+ <div class="panel hero"><div><div class="eyebrow">Arena online • protótipo independente</div><h1>Entre na<br>partida.</h1><p class="muted">Monte seu equipamento, escolha uma sala e entre no treino.</p></div><div class="actions"><button class="primary" onclick="show('salas')">JOGAR AGORA</button><button onclick="show('arsenal')">VER ARSENAL</button></div></div>
+ <div class="panel"><div class="row"><h2>Perfil de jogador</h2><span class="tag">NÍVEL 1</span></div><div class="stats"><div class="stat"><b id="coins">250</b><small>Créditos</small></div><div class="stat"><b id="wins">0</b><small>Vitórias</small></div><div class="stat"><b id="score">0</b><small>Pontos</small></div></div><p class="muted">Seu progresso desta prévia fica salvo neste navegador.</p><button onclick="resetDemo()">Reiniciar prévia</button></div>
+</section>
+<nav class="tabs">
+ <button class="active" data-tab="inicio" onclick="show('inicio')">Início</button>
+ <button data-tab="arsenal" onclick="show('arsenal')">Arsenal</button>
+ <button data-tab="cofre" onclick="show('cofre')">Cofre</button>
+ <button data-tab="salas" onclick="show('salas')">Salas</button>
+ <button data-tab="treino" onclick="show('treino')">Treino</button>
+ <button data-tab="config" onclick="show('config')">Configurações</button>
+</nav>
+<section id="inicio" class="view panel"><h2>Bem-vindo ao FFZINH</h2><p class="muted">Esta é uma base nova, feita do zero. As telas abaixo são uma demonstração local de interface e mecânicas; ainda não existe conexão multiplayer nem integração com as contas do servidor.</p><div class="grid"><div class="item"><div class="emoji">🎯</div><h3>Treino</h3><p>Teste sua precisão e acumule pontos na prévia.</p><button onclick="show('treino')">Abrir treino</button></div><div class="item"><div class="emoji">🧰</div><h3>Arsenal</h3><p>Veja equipamentos disponíveis e equipe seu favorito.</p><button onclick="show('arsenal')">Abrir arsenal</button></div><div class="item"><div class="emoji">🚪</div><h3>Salas</h3><p>Interface de salas demonstrativas.</p><button onclick="show('salas')">Ver salas</button></div></div></section>
+<section id="arsenal" class="view panel hidden"><div class="row"><h2>Arsenal</h2><span class="muted">Equipamentos demonstrativos</span></div><div class="grid" id="weapons"></div></section>
+<section id="cofre" class="view panel hidden"><div class="row"><h2>Cofre</h2><span class="muted">Itens desbloqueados</span></div><div class="grid" id="vault"></div></section>
+<section id="salas" class="view panel hidden"><div class="row"><h2>Salas disponíveis</h2><button class="primary" onclick="createRoom()">+ Criar sala</button></div><div id="rooms"></div><div class="notice">Salas locais de demonstração. Para multiplayer real será necessário ligar esta interface ao backend do FFZINH.</div></section>
+<section id="treino" class="view panel hidden"><div class="row"><h2>Campo de treino</h2><span class="tag">MODO SOLO</span></div><p class="muted">Acerte no alvo para ganhar pontos. O alvo muda de posição.</p><div class="row"><b>Pontuação: <span id="roundScore">0</span></b><button class="primary" onclick="spawnTarget()">Novo alvo</button></div><div id="arena"><span class="muted" id="arenaHint">Clique em “Novo alvo” para começar.</span></div></section>
+<section id="config" class="view panel hidden"><h2>Configurações</h2><div class="field"><label>Nome de jogador (apenas nesta prévia)</label><input id="playerName" maxlength="18" placeholder="Seu nick"></div><div class="field"><label>Qualidade visual</label><select id="quality"><option>Automática</option><option>Baixa</option><option>Média</option><option>Alta</option></select></div><div class="field"><label>Som</label><select id="sound"><option>Ligado</option><option>Desligado</option></select></div><button class="primary" onclick="saveConfig()">Salvar preferências</button><p id="configMsg" class="muted"></p></section>
+<div class="notice">FFZINH • Sparky_aep — build independente de demonstração. Não altera contas, banco de dados ou progresso do jogo publicado.</div>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const data={coins:250,wins:0,score:0,equipped:'Rifle Aurora',owned:['Rifle Aurora'],rooms:[{name:'Treino aberto',mode:'Treino',players:'1/8'},{name:'Arena casual',mode:'Casual',players:'2/8'}]};
+try{Object.assign(data,JSON.parse(localStorage.getItem('ffzinh_demo')||'{}'))}catch(e){}
+const weapons=[['Rifle Aurora','🔫','Equilibrado','Grátis'],['SMG Veloz','⚡','Disparo rápido','120 créditos'],['Precisão Boreal','🎯','Longo alcance','180 créditos'],['Escudo Prisma','🛡️','Proteção extra','90 créditos']];
+function persist(){localStorage.setItem('ffzinh_demo',JSON.stringify(data));refresh()}
+function refresh(){
+ $('#coins').textContent=data.coins;$('#wins').textContent=data.wins;$('#score').textContent=data.score;
+ $('#weapons').innerHTML=weapons.map(([n,e,d,p])=>`<article class="item"><div class="emoji">${e}</div><h3>${n}</h3><p>${d}</p><footer><span class="tag">${data.equipped===n?'EQUIPADO':p}</span><button onclick="buyOrEquip('${n}','${p}')">${data.owned.includes(n)?'Equipar':p==='Grátis'?'Obter':'Comprar'}</button></footer></article>`).join('');
+ $('#vault').innerHTML=data.owned.map(n=>`<article class="item"><div class="emoji">📦</div><h3>${n}</h3><p>Item do seu inventário demonstrativo.</p><button onclick="equip('${n}')">Equipar</button></article>`).join('');
+ $('#rooms').innerHTML=data.rooms.map((r,i)=>`<div class="room"><div><b>${r.name}</b><div class="muted">${r.mode} • ${r.players}</div></div><button onclick="joinRoom(${i})">Entrar</button></div>`).join('');
+}
+function show(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('hidden',v.id!==id));document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));if(id==='salas'||id==='arsenal'||id==='cofre')refresh()}
+function buyOrEquip(n,p){if(data.owned.includes(n)){equip(n);return}let price=parseInt(p);if(p==='Grátis'||data.coins>=price){data.coins-=price||0;data.owned.push(n);data.equipped=n;persist()}else alert('Créditos insuficientes.')}
+function equip(n){data.equipped=n;persist()}
+function createRoom(){let name=prompt('Nome da sala:');if(name&&name.trim()){data.rooms.push({name:name.trim().slice(0,24),mode:'Personalizada',players:'1/8'});persist()}}
+function joinRoom(i){alert('Você entrou na sala demonstrativa: '+data.rooms[i].name+'. Multiplayer online ainda precisa do backend.')}
+let round=0;function spawnTarget(){const a=$('#arena');a.innerHTML='';$('#arenaHint').textContent='';const t=document.createElement('button');t.className='target';t.setAttribute('aria-label','Alvo');t.style.left=(10+Math.random()*78)+'%';t.style.top=(10+Math.random()*70)+'%';t.onclick=()=>{round+=10;data.score+=10;data.coins+=2;$('#roundScore').textContent=round;a.innerHTML='<span class="muted">Acertou! +10 pontos e +2 créditos.</span>';persist()};a.appendChild(t)}
+function saveConfig(){localStorage.setItem('ffzinh_name',$('#playerName').value);localStorage.setItem('ffzinh_quality',$('#quality').value);localStorage.setItem('ffzinh_sound',$('#sound').value);$('#configMsg').textContent='Preferências salvas neste navegador.'}
+function resetDemo(){if(confirm('Reiniciar apenas os dados desta prévia?')){localStorage.removeItem('ffzinh_demo');location.reload()}}
+refresh();
+</script>
+</body></html>
