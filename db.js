@@ -24,6 +24,10 @@ function defaultUser(id, name, s, h) {
     fr: [], rin: [], rout: [], bl: [],
     priv: {},
     st: { xp: 0, g: 0, k: 0, w: 0 },
+    rankPts: 0,
+    rankTier: 'bronze_iii',
+    pass: { season: 1, xp: 0, level: 1, premium: false, claimed: [] },
+    daily: { day: '', matches: 0, diamonds: 0 },
     hist: [],
     diamonds: 0,
     inv: [],
@@ -50,22 +54,43 @@ function ensureFields(u) {
   u.bl = u.bl || [];
   u.priv = u.priv || {};
   u.st = u.st || { xp: 0, g: 0, k: 0, w: 0 };
+  u.rankPts = u.rankPts || 0;
+  u.rankTier = u.rankTier || 'bronze_iii';
+  u.pass = u.pass || { season: 1, xp: 0, level: 1, premium: false, claimed: [] };
+  u.daily = u.daily || { day: '', matches: 0, diamonds: 0 };
   u.hist = u.hist || [];
   return u;
 }
 
 /* ---------- JSON backend ---------- */
 function loadJson() {
+  let rawText;
   try {
-    const raw = JSON.parse(fs.readFileSync(DBF, 'utf8'));
-    mem.u = raw.u || {};
-    mem.tok = raw.tok || {};
-    mem.rep = raw.rep || [];
-    mem.admins = raw.admins || [];
-    Object.values(mem.u).forEach(ensureFields);
+    rawText = fs.readFileSync(DBF, 'utf8');
   } catch (e) {
-    mem = { u: {}, tok: {}, rep: [], admins: [] };
+    if (e && e.code === 'ENOENT') {
+      mem = { u: {}, tok: {}, rep: [], admins: [] };
+      return;
+    }
+    throw new Error('[db] Não foi possível ler ' + DBF + ': ' + e.message);
   }
+
+  let raw;
+  try {
+    raw = JSON.parse(rawText);
+  } catch (e) {
+    // Nunca iniciar com banco vazio quando existe um arquivo inválido:
+    // isso poderia fazer a próxima gravação sobrescrever os dados antigos.
+    throw new Error('[db] JSON inválido em ' + DBF + '; arquivo preservado. ' + e.message);
+  }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error('[db] Estrutura inválida em ' + DBF + '; arquivo preservado.');
+  }
+  mem.u = raw.u && typeof raw.u === 'object' && !Array.isArray(raw.u) ? raw.u : {};
+  mem.tok = raw.tok && typeof raw.tok === 'object' && !Array.isArray(raw.tok) ? raw.tok : {};
+  mem.rep = Array.isArray(raw.rep) ? raw.rep : [];
+  mem.admins = Array.isArray(raw.admins) ? raw.admins : [];
+  Object.values(mem.u).forEach(ensureFields);
 }
 
 function saveJson() {
